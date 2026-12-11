@@ -88,6 +88,11 @@ export default function Board() {
     setDialogOpen(true);
   };
 
+  // The end-of-game stamp hides when clicked, so the whole board can be looked over.
+  // Keyed by the map code, so the next game's stamp shows again.
+  const [stampHiddenFor, setStampHiddenFor] = useState<string | null>(null);
+  const showStamp = outcome && stampHiddenFor !== code;
+
   // New game and Show all can't be taken back, so ask first while a game is under way.
   const [confirming, setConfirming] = useState<"new" | "show" | null>(null);
   const inProgress = !outcome && board.covered.some(Boolean);
@@ -141,15 +146,20 @@ export default function Board() {
 
         {/* Always present, so screen readers announce the outcome when it appears. */}
         <div className="verdict" role="status">
-          {outcome && (
-            <p className={`verdict__stamp verdict__stamp--${teamNames[outcome.team].toLowerCase()}`}>
+          {showStamp && (
+            <button
+              type="button"
+              className={`verdict__stamp verdict__stamp--${teamNames[outcome.team].toLowerCase()}`}
+              onClick={() => setStampHiddenFor(code)}
+            >
               <span className="verdict__title">{teamNames[outcome.team]} team wins</span>
               <span className="verdict__note">
                 {outcome.kind === "win"
                   ? `All ${teamNames[outcome.team].toLowerCase()} agents found`
                   : `${teamNames[otherTeam(outcome.team)]} team contacted the assassin`}
               </span>
-            </p>
+              <span className="verdict__hint">Click to see the board</span>
+            </button>
           )}
         </div>
 

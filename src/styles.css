@@ -138,6 +138,9 @@ body::after {
 
 .verdict__stamp {
   margin: 0;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto; /* the rest of the overlay lets clicks through; the stamp takes them */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -161,6 +164,19 @@ body::after {
   font-size: clamp(2.2rem, 7vmin, 4.5rem);
   letter-spacing: 0.08em;
   line-height: 1;
+}
+
+.verdict__hint {
+  margin-top: 0.3rem;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.15em;
+  color: var(--smoke);
+  opacity: 0.7;
+}
+
+.verdict__stamp:hover .verdict__hint {
+  opacity: 1;
 }
 
 .verdict__note {
