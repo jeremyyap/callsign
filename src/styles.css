@@ -113,6 +113,67 @@ body::after {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--gap);
+  position: relative;
+}
+
+/* Once the game is over, cards can't be picked. */
+.board--over .card {
+  cursor: default;
+}
+
+.board--over .card:not(.card--revealed):hover {
+  transform: none;
+}
+
+/* ---------- End of the game: a stamp across the board ---------- */
+.verdict {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.verdict__stamp {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 1rem 2rem 0.8rem;
+  color: var(--paper);
+  background: rgba(11, 11, 13, 0.88);
+  border: 5px solid var(--stamp);
+  outline: 2px solid var(--stamp);
+  outline-offset: 5px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+  rotate: -6deg;
+  animation: stamp 0.35s cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+
+.verdict__stamp--red { --stamp: var(--red); }
+.verdict__stamp--blue { --stamp: var(--blue); }
+/* The assassin's card is black, so its stamp is outlined in red. */
+.verdict__stamp--assassin { --stamp: var(--red); }
+
+.verdict__title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 7vmin, 4.5rem);
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.verdict__note {
+  font-family: var(--font-type);
+  font-size: clamp(0.9rem, 2.2vmin, 1.25rem);
+  color: var(--smoke);
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 1.6;
+  }
 }
 
 .card {
@@ -351,6 +412,7 @@ body::after {
   *::before,
   *::after {
     transition: none !important;
+    animation: none !important;
   }
 
   .card:not(.card--revealed):hover {

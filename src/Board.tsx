@@ -26,7 +26,7 @@ const saved = loadBoard();
 export default function Board() {
   const [board, setBoard] = useState(() => saved ?? newBoard());
   const code = useMemo(() => encodeMap(board.map), [board.map]);
-  const { first, left } = status(board);
+  const { first, left, outcome } = status(board);
   const second: Team = first === Agent.Red ? Agent.Blue : Agent.Red;
   // Spymasters need the map for a freshly dealt board, not for one restored after a refresh.
   const [dialogOpen, setDialogOpen] = useState(!saved);
@@ -40,7 +40,7 @@ export default function Board() {
 
   return (
     <>
-      <main className="board" aria-label="Codenames">
+      <main className={outcome ? "board board--over" : "board"} aria-label="Codenames">
         {board.words.map((word, i) => {
           const agent = board.map[i];
           const revealed = board.revealed[i];
@@ -62,6 +62,25 @@ export default function Board() {
             </button>
           );
         })}
+
+        {/* Always present, so screen readers announce the outcome when it appears. */}
+        <div className="verdict" role="status">
+          {outcome && (
+            <p className={`verdict__stamp verdict__stamp--${outcome.kind === "win" ? teamNames[outcome.team].toLowerCase() : "assassin"}`}>
+              {outcome.kind === "win" ? (
+                <>
+                  <span className="verdict__title">{teamNames[outcome.team]} team wins</span>
+                  <span className="verdict__note">All {teamNames[outcome.team].toLowerCase()} agents found</span>
+                </>
+              ) : (
+                <>
+                  <span className="verdict__title">Assassin contacted</span>
+                  <span className="verdict__note">The team that picked it loses</span>
+                </>
+              )}
+            </p>
+          )}
+        </div>
       </main>
 
       <footer className="toolbar">
