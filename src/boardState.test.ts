@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canEndTurn,
   endTurn,
   guess,
   newBoard,
@@ -48,10 +49,27 @@ describe("turns", () => {
     expect(guess(board, cardsOf(board, otherTeam(board.turn))[0]).turn).toBe(otherTeam(board.turn));
   });
 
-  it("pass when the team ends its turn", () => {
+  it("can only be ended after at least one guess", () => {
     const board = newBoard();
-    expect(endTurn(board).turn).toBe(otherTeam(board.turn));
-    expect(endTurn(endTurn(board)).turn).toBe(board.turn);
+    expect(canEndTurn(board)).toBe(false);
+    expect(endTurn(board)).toBe(board);
+
+    const ours = cardsOf(board, board.turn);
+    const once = guess(board, ours[0]);
+    expect(canEndTurn(once)).toBe(true);
+    const ended = endTurn(once);
+    expect(ended.turn).toBe(otherTeam(board.turn));
+
+    // The other team starts its turn with no guesses, so it can't end straight away either.
+    expect(canEndTurn(ended)).toBe(false);
+    expect(endTurn(ended)).toBe(ended);
+  });
+
+  it("start with no guesses after a wrong guess passes them", () => {
+    const board = newBoard();
+    const passed = guess(board, cardsOf(board, Agent.Neutral)[0]);
+    expect(passed.guessed).toBe(false);
+    expect(canEndTurn(passed)).toBe(false);
   });
 
   it("say why they passed after a wrong guess, and only then", () => {
@@ -71,7 +89,7 @@ describe("turns", () => {
     let b = board;
     for (const card of theirs.slice(1)) {
       b = guess(b, card);
-      if (b.turn !== board.turn) b = endTurn(b);
+      if (b.turn !== board.turn) b = { ...b, turn: board.turn, guessed: false }; // skip the other team's turn
     }
     expect(b.turn).toBe(board.turn);
     expect(turnPassedBy(b, theirs[0])).toBeNull();
@@ -131,7 +149,8 @@ describe("the end of the game", () => {
     const after = guess(board, cardsOf(board, Agent.Assassin)[0]);
     expect(status(after).outcome).toEqual({ kind: "assassin", team: otherTeam(board.turn) });
     // Same on the second team's turn.
-    const later = guess(endTurn(board), cardsOf(board, Agent.Assassin)[0]);
+    const theirTurn = guess(board, cardsOf(board, Agent.Neutral)[0]);
+    const later = guess(theirTurn, cardsOf(board, Agent.Assassin)[0]);
     expect(status(later).outcome).toEqual({ kind: "assassin", team: board.turn });
   });
 
@@ -168,5 +187,6 @@ describe("saved boards", () => {
     expect(tweak({ covered: board.covered.map((_, i) => i === 0) })).toBeNull(); // covered but not revealed
     expect(tweak({ turn: undefined })).toBeNull();
     expect(tweak({ turn: Agent.Assassin })).toBeNull();
+    expect(tweak({ guessed: "yes" })).toBeNull();
   });
 });

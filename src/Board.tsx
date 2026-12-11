@@ -7,6 +7,7 @@ import RulesDialog from "./components/RulesDialog";
 import SpymasterDialog from "./components/SpymasterDialog";
 import TurnBanner, { handoverReason, randomLook, type Handover } from "./components/TurnBanner";
 import {
+  canEndTurn,
   endTurn,
   guess,
   loadBoard,
@@ -239,7 +240,14 @@ export default function Board() {
         {outcome ? (
           <span />
         ) : (
-          <button type="button" className="button button--small" onClick={passTurn}>
+          // The rules: a team must make at least one guess before it can end its turn.
+          <button
+            type="button"
+            className="button button--small"
+            onClick={passTurn}
+            disabled={!canEndTurn(board)}
+            title={canEndTurn(board) ? undefined : "Make at least one guess first"}
+          >
             End turn
           </button>
         )}

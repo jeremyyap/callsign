@@ -89,13 +89,20 @@ test("contacting the other team's agent passes the turn", async ({ page }) => {
   await expect(turnLabel(page)).toHaveText(`${teamName(next)}'s turn`);
 });
 
-test("End turn passes the turn, with a banner but no reason", async ({ page }) => {
+test("End turn waits for a guess, then passes the turn with a banner but no reason", async ({ page }) => {
   const game = await startGame(page);
-  await page.getByRole("button", { name: "End turn" }).click();
+  const endTurn = page.getByRole("button", { name: "End turn" });
+  // The rules: at least one guess before the team can stop.
+  await expect(endTurn).toBeDisabled();
+  await (await cardFor(page, game.turn)).card.click();
+  await expect(endTurn).toBeEnabled();
+  await endTurn.click();
 
   await expect(page.locator(".handover__title")).toHaveText(`${teamName(other(game.turn))}'s turn`);
   await expect(page.locator(".handover__note")).toHaveCount(0);
   await expect(turnLabel(page)).toHaveText(`${teamName(other(game.turn))}'s turn`);
+  // The new team hasn't guessed yet.
+  await expect(endTurn).toBeDisabled();
 });
 
 test("contacting the assassin loses the game", async ({ page }) => {

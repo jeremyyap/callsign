@@ -98,9 +98,14 @@ body::after {
   transition: background-color 0.15s, color 0.15s;
 }
 
-.button:hover {
+.button:hover:not(:disabled) {
   background: var(--paper);
   color: var(--ink);
+}
+
+.button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .button--accent {

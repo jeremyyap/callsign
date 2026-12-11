@@ -4,7 +4,8 @@ import { Agent, BOARD_SIZE, isValidMap, randomMap, randomWords, startingTeam, ty
  * Everything on the table. A card is covered once an operative picks it, which reveals it too;
  * "Show all" reveals every card without covering any, so it doesn't count as guessing.
  * `turn` is the team guessing now. It stays put once the game is over, so it names the team
- * that picked the assassin.
+ * that picked the assassin. `guessed` says whether that team has picked a card yet this turn:
+ * the rules say it must pick at least one before it can end its turn.
  */
 export type BoardState = {
   words: string[];
@@ -12,6 +13,7 @@ export type BoardState = {
   revealed: boolean[];
   covered: boolean[];
   turn: Team;
+  guessed: boolean;
 };
 
 export type Outcome =
@@ -31,7 +33,7 @@ export const otherTeam = (team: Team): Team => (team === Agent.Red ? Agent.Blue 
 
 export function newBoard(): BoardState {
   const map = randomMap();
-  return { words: randomWords(), map, revealed: none(), covered: none(), turn: startingTeam(map) };
+  return { words: randomWords(), map, revealed: none(), covered: none(), turn: startingTeam(map), guessed: false };
 }
 
 /** Where the game stands: who went first, each team's agents still hidden, and how it ended. */
@@ -65,6 +67,7 @@ export function guess(board: BoardState, i: number): BoardState {
     revealed: board.revealed.map((v, j) => v || j === i),
     covered: board.covered.map((v, j) => v || j === i),
     turn: keepsTurn ? board.turn : otherTeam(board.turn),
+    guessed: keepsTurn, // a new turn starts with no guesses
   };
 }
 
@@ -81,10 +84,13 @@ export function turnPassedBy(board: BoardState, i: number): TurnPass | null {
   return board.map[i] === Agent.Neutral ? "bystander" : "opponent";
 }
 
-/** The operatives stop guessing and the other team takes over. Does nothing once the game is over. */
+/** Whether the team may end its turn now: only after at least one guess, and not once the game is over. */
+export const canEndTurn = (board: BoardState): boolean => board.guessed && !status(board).outcome;
+
+/** The operatives stop guessing and the other team takes over. Does nothing if they can't yet. */
 export function endTurn(board: BoardState): BoardState {
-  if (status(board).outcome) return board;
-  return { ...board, turn: otherTeam(board.turn) };
+  if (!canEndTurn(board)) return board;
+  return { ...board, turn: otherTeam(board.turn), guessed: false };
 }
 
 export function showAll(board: BoardState): BoardState {
@@ -114,11 +120,14 @@ export function parseBoard(json: string | null): BoardState | null {
       !isFlags(b.revealed) ||
       !isFlags(b.covered) ||
       b.covered.some((c, i) => c && !b.revealed![i]) ||
-      (b.turn !== Agent.Red && b.turn !== Agent.Blue)
+      (b.turn !== Agent.Red && b.turn !== Agent.Blue) ||
+      (b.guessed !== undefined && typeof b.guessed !== "boolean")
     ) {
       return null;
     }
-    return { words, map, revealed: b.revealed, covered: b.covered, turn: b.turn };
+    // Games saved before `guessed` existed: let them end the turn rather than force another guess.
+    const guessed = b.guessed ?? true;
+    return { words, map, revealed: b.revealed, covered: b.covered, turn: b.turn, guessed };
   } catch {
     return null;
   }
