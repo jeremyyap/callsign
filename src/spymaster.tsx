@@ -1,8 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import SpymasterMap from "./SpymasterMap";
+import "./styles.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <p>Spymaster map</p>
+    <SpymasterMap />
   </StrictMode>,
 );
