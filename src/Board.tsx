@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import ConfirmDialog from "./components/ConfirmDialog";
 import SpymasterDialog from "./components/SpymasterDialog";
 import TurnBanner, { handoverReason, randomLook, type Handover } from "./components/TurnBanner";
 import {
@@ -87,6 +88,17 @@ export default function Board() {
     setDialogOpen(true);
   };
 
+  // New game and Show all can't be taken back, so ask first while a game is under way.
+  const [confirming, setConfirming] = useState<"new" | "show" | null>(null);
+  const inProgress = !outcome && board.covered.some(Boolean);
+  const askNewGame = () => (inProgress ? setConfirming("new") : startNewGame());
+  const askShowAll = () => (outcome ? change(showAll) : setConfirming("show"));
+  const confirm = () => {
+    if (confirming === "new") startNewGame();
+    if (confirming === "show") change(showAll);
+    setConfirming(null);
+  };
+
   return (
     <>
       <header className="toolbar">
@@ -95,10 +107,10 @@ export default function Board() {
           <button type="button" className="button button--accent" onClick={() => setDialogOpen(true)}>
             Spymasters
           </button>
-          <button type="button" className="button" onClick={() => change(showAll)}>
+          <button type="button" className="button" onClick={askShowAll}>
             Show all
           </button>
-          <button type="button" className="button" onClick={startNewGame}>
+          <button type="button" className="button" onClick={askNewGame}>
             New game
           </button>
         </div>
@@ -167,6 +179,18 @@ export default function Board() {
       </footer>
 
       <SpymasterDialog code={code} open={dialogOpen} onClose={() => setDialogOpen(false)} />
+      <ConfirmDialog
+        open={confirming !== null}
+        title={confirming === "show" ? "Reveal every card?" : "Start a new game?"}
+        message={
+          confirming === "show"
+            ? "Everyone will see the whole map, and this game can't go on."
+            : "This board and its map will be gone for good."
+        }
+        confirmLabel={confirming === "show" ? "Show all" : "New game"}
+        onConfirm={confirm}
+        onCancel={() => setConfirming(null)}
+      />
     </>
   );
 }
