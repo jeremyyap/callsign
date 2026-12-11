@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { loadSoundOn, play, saveSoundOn, type Sound } from "./sound";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { loadSoundOn, play, playFlips, saveSoundOn, type Sound } from "./sound";
 import ConfirmDialog from "./components/ConfirmDialog";
 import SpymasterDialog from "./components/SpymasterDialog";
 import TurnBanner, { handoverReason, randomLook, type Handover } from "./components/TurnBanner";
@@ -63,6 +63,10 @@ export default function Board() {
   const [handover, setHandover] = useState<Handover | null>(null);
   const clearHandover = useCallback(() => setHandover(null), []);
 
+  // Cards turned over since the page loaded, and how long each waits before flipping (Show all
+  // turns them over one after another). Cards already face up after a refresh don't flip again.
+  const [flips, setFlips] = useState<Record<number, number>>({});
+
   const [soundOn, setSoundOn] = useState(loadSoundOn);
   const sound = (s: Sound) => soundOn && play(s);
   const toggleSound = () => {
@@ -78,6 +82,7 @@ export default function Board() {
     const reason = turnPassedBy(board, i);
     const result = status(next).outcome;
     setBoard(next);
+    setFlips((f) => ({ ...f, [i]: 0 }));
     sound("reveal");
     if (result) sound(result.kind === "assassin" ? "assassin" : "win");
     else if (reason) sound("handover");
@@ -100,6 +105,7 @@ export default function Board() {
 
   const startNewGame = () => {
     change(newBoard);
+    setFlips({});
     setDialogOpen(true);
   };
 
@@ -112,10 +118,20 @@ export default function Board() {
   const [confirming, setConfirming] = useState<"new" | "show" | null>(null);
   const inProgress = !outcome && board.covered.some(Boolean);
   const askNewGame = () => (inProgress ? setConfirming("new") : startNewGame());
-  const askShowAll = () => (outcome ? change(showAll) : setConfirming("show"));
+  const revealAll = () => {
+    // Turned over in a random order across about half a second, like a hand sweeping the table.
+    const delays: Record<number, number> = {};
+    board.revealed.forEach((up, i) => {
+      if (!up) delays[i] = Math.round(Math.random() * 500);
+    });
+    setFlips((f) => ({ ...f, ...delays }));
+    if (soundOn) playFlips(Object.values(delays));
+    change(showAll);
+  };
+  const askShowAll = () => (outcome ? revealAll() : setConfirming("show"));
   const confirm = () => {
     if (confirming === "new") startNewGame();
-    if (confirming === "show") change(showAll);
+    if (confirming === "show") revealAll();
     setConfirming(null);
   };
 
@@ -152,11 +168,13 @@ export default function Board() {
           // Revealed cards show their colour. Covered cards were guessed, so their word fades too.
           if (revealed) classes.push("card--revealed", agentClass[agent]);
           if (board.covered[i]) classes.push("card--covered");
+          if (revealed && i in flips) classes.push("card--flip");
           return (
             <button
               key={`${code}-${i}`}
               type="button"
               className={classes.join(" ")}
+              style={flips[i] ? ({ "--flip-delay": `${flips[i]}ms` } as CSSProperties) : undefined}
               onClick={() => pick(i)}
               aria-label={revealed ? `${word}: ${agentNames[agent]}` : word}
             >

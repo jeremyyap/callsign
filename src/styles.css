@@ -272,6 +272,73 @@ body::after {
   box-shadow: inset 0 0 0 2px var(--red), 0 4px 10px rgba(0, 0, 0, 0.5);
 }
 
+/* ---------- Turning a card over ----------
+   Like picking a card up off the table: it lifts and turns edge-on, the coloured side comes round,
+   and it settles back down. Until it's edge-on, a paper face (::after) covers the colour and the
+   word stays ink-coloured; at the halfway mark both give way to the revealed card underneath. */
+.card--flip {
+  position: relative;
+  animation: card-flip 0.55s var(--flip-delay, 0s) both;
+}
+
+.card--flip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(170deg, var(--paper) 0%, var(--paper-shade) 100%);
+  opacity: 0; /* only shown by the animation, so with reduced motion the card just turns up */
+  animation: card-flip-paper 0.55s var(--flip-delay, 0s) both;
+}
+
+.card--flip .card__face {
+  position: relative;
+  z-index: 1;
+}
+
+.card--flip .card__word {
+  animation: card-flip-word 0.55s var(--flip-delay, 0s) both;
+}
+
+@keyframes card-flip {
+  0% {
+    transform: perspective(800px) rotateY(0deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  49.99% {
+    transform: perspective(800px) translateY(-6px) scale(1.08) rotateY(90deg);
+    box-shadow: 0 20px 34px rgba(0, 0, 0, 0.6);
+  }
+  50% {
+    transform: perspective(800px) translateY(-6px) scale(1.08) rotateY(-90deg);
+    box-shadow: 0 20px 34px rgba(0, 0, 0, 0.6);
+    animation-timing-function: cubic-bezier(0.1, 0.5, 0.4, 1.25); /* lands with a little settle */
+  }
+  100% {
+    transform: perspective(800px) rotateY(0deg);
+  }
+}
+
+@keyframes card-flip-paper {
+  0%,
+  50% {
+    opacity: 1;
+    animation-timing-function: step-start;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes card-flip-word {
+  0%,
+  50% {
+    color: var(--ink);
+    opacity: 1;
+    animation-timing-function: step-start;
+  }
+}
+
 /* ---------- Handover: a title card when the turn passes (wrong guess or End turn) ----------
    2.6s in all (HANDOVER_MS in TurnBanner.tsx). It waits 0.3s so the wrong card's colour
    registers, then: the board darkens, a band slashes across, the team's name comes into

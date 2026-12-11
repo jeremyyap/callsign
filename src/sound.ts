@@ -78,15 +78,23 @@ function tone(c: AudioContext, at: number, out: AudioNode, type: OscillatorType,
   return o;
 }
 
-/** A typewriter key striking: a sharp click over a short, papery thwack. */
-function clack() {
+/** A card turned over: a papery swish as it goes edge-on, then a soft tap as it settles (timed
+ *  to the 0.55s flip in styles.css). */
+function flip(delay = 0) {
   const c = audio();
   if (!c) return;
-  const t = c.currentTime;
-  const pitch = 0.9 + Math.random() * 0.2; // no two keys quite alike
-  burst(c, t, envelope(c, t, 0.5, 0.025, 0.001), 0.04, "highpass", 3200 * pitch);
-  burst(c, t + 0.008, envelope(c, t + 0.008, 0.35, 0.07, 0.002), 0.1, "bandpass", 900 * pitch, 1.5);
-  tone(c, t, envelope(c, t, 0.12, 0.05, 0.001), "triangle", 180 * pitch, 0.08);
+  const t = c.currentTime + delay;
+  const pitch = 0.9 + Math.random() * 0.2; // no two cards quite alike
+  const swish = c.createGain();
+  swish.gain.setValueAtTime(0.0001, t);
+  swish.gain.exponentialRampToValueAtTime(0.32, t + 0.12);
+  swish.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+  swish.connect(out());
+  const air = burst(c, t, swish, 0.32, "bandpass", 1800 * pitch, 0.8);
+  air.frequency.exponentialRampToValueAtTime(5200 * pitch, t + 0.25);
+  const land = t + 0.42;
+  burst(c, land, envelope(c, land, 0.16, 0.07, 0.006), 0.1, "bandpass", 900 * pitch, 1);
+  tone(c, land, envelope(c, land, 0.06, 0.08, 0.006), "sine", 130 * pitch, 0.12);
 }
 
 /** The turn passing: a low piano-like note with a soft swell of air behind it, as the band sweeps in. */
@@ -170,9 +178,18 @@ function win() {
 
 export type Sound = "reveal" | "handover" | "handover-now" | "assassin" | "win";
 
+/** Show all: each card's flip, after the same delay its animation waits (in ms). */
+export function playFlips(delays: number[]) {
+  try {
+    for (const ms of delays) flip(ms / 1000);
+  } catch {
+    // As below: never let sound break the game.
+  }
+}
+
 export function play(sound: Sound) {
   try {
-    if (sound === "reveal") clack();
+    if (sound === "reveal") flip();
     // Timed to the band sweeping in (styles.css): 0.3s after a wrong card, at once after End turn.
     if (sound === "handover") handover(0.3);
     if (sound === "handover-now") handover(0);
