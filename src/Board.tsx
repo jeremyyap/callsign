@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { paperLook } from "./paper";
 import { loadSoundOn, play, playFlips, saveSoundOn, type Sound } from "./sound";
 import ConfirmDialog from "./components/ConfirmDialog";
 import SpymasterDialog from "./components/SpymasterDialog";
@@ -174,7 +175,7 @@ export default function Board() {
               key={`${code}-${i}`}
               type="button"
               className={classes.join(" ")}
-              style={flips[i] ? ({ "--flip-delay": `${flips[i]}ms` } as CSSProperties) : undefined}
+              style={{ ...paperLook(`${code}-${i}`), ...(flips[i] ? { "--flip-delay": `${flips[i]}ms` } : {}) } as CSSProperties}
               onClick={() => pick(i)}
               aria-label={revealed ? `${word}: ${agentNames[agent]}` : word}
             >

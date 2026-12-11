@@ -9,6 +9,8 @@
   --blue: #2f629a;
   --bystander: #a89a7c;
   --assassin: #050506;
+  /* Paper fibre: fine brown noise, see-through, laid over the cards. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.12 0 0 0 0.42 -0.15'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23f)'/%3E%3C/svg%3E");
 
   --font-display: "Bebas Neue", "Arial Narrow", sans-serif;
   --font-type: "Special Elite", "Courier New", monospace;
@@ -211,7 +213,21 @@ body::after {
   padding: 0 6%;
   font: inherit;
   color: var(--ink);
-  background: linear-gradient(170deg, var(--paper) 0%, var(--paper-shade) 100%);
+  /* Aged paper. Each card sets its own --age, marks, ring and spots (paper.ts). Top layer first:
+     the rarer marks (paperclip, stamp, fold, sun fading), foxing spots, a coffee ring, darker
+     worn edges, fibre grain, then the paper itself, yellowed by --age. */
+  --paper-aged: color-mix(in oklab, var(--paper), #c2a46e calc(var(--age, 0.2) * 45%));
+  --paper-aged-shade: color-mix(in oklab, var(--paper-shade), #a88a58 calc(var(--age, 0.2) * 45%));
+  --paper-face:
+    var(--marks, linear-gradient(transparent, transparent)),
+    radial-gradient(circle at var(--spot-x, 50%) var(--spot-y, 50%), rgb(120 78 36 / var(--spot-a, 0)) 0 0.18rem, transparent 0.4rem),
+    radial-gradient(circle at var(--spot2-x, 50%) var(--spot2-y, 50%), rgb(120 78 36 / calc(var(--spot-a, 0) * 0.7)) 0 0.12rem, transparent 0.3rem),
+    radial-gradient(ellipse 34% 54% at var(--ring-x, 0%) var(--ring-y, 0%),
+      transparent 86%, rgb(110 70 30 / calc(var(--ring-a, 0) * 0.6)) 89%, rgb(110 70 30 / var(--ring-a, 0)) 93%, transparent 96%),
+    radial-gradient(ellipse at center, transparent 60%, rgb(95 70 35 / 0.2) 100%),
+    var(--grain) var(--grain-shift, 0 0) / 200px 200px,
+    linear-gradient(170deg, var(--paper-aged) 0%, var(--paper-aged-shade) 100%);
+  background: var(--paper-face);
   border: 0;
   border-radius: 3px;
   box-shadow:
@@ -291,7 +307,7 @@ body::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(170deg, var(--paper) 0%, var(--paper-shade) 100%);
+  background: var(--paper-face);
   opacity: 0; /* only shown by the animation, so with reduced motion the card just turns up */
   animation: card-flip-paper 0.55s var(--flip-delay, 0s) both;
 }
