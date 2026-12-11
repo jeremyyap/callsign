@@ -3,6 +3,7 @@ import { paperLook } from "./paper";
 import { loadSoundOn, play, playFlips, saveSoundOn, type Sound } from "./sound";
 import CardSymbol, { InkFilter } from "./components/CardSymbol";
 import ConfirmDialog from "./components/ConfirmDialog";
+import RulesDialog from "./components/RulesDialog";
 import SpymasterDialog from "./components/SpymasterDialog";
 import TurnBanner, { handoverReason, randomLook, type Handover } from "./components/TurnBanner";
 import {
@@ -57,6 +58,7 @@ export default function Board() {
   );
   // Spymasters need the map for a freshly dealt board, not for one restored after a refresh.
   const [dialogOpen, setDialogOpen] = useState(!saved);
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   useEffect(() => saveBoard(board), [board]);
 
@@ -159,6 +161,11 @@ export default function Board() {
           <button type="button" className="button" onClick={askNewGame}>
             New game
           </button>
+          {/* On a phone, "?" so the toolbar still fits on one line. */}
+          <button type="button" className="button button--rules" aria-label="Rules" onClick={() => setRulesOpen(true)}>
+            <span className="button__long">Rules</span>
+            <span className="button__short" aria-hidden="true">?</span>
+          </button>
         </div>
       </header>
 
@@ -247,6 +254,7 @@ export default function Board() {
       </footer>
 
       <SpymasterDialog code={code} open={dialogOpen} onClose={() => setDialogOpen(false)} />
+      <RulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)} />
       <ConfirmDialog
         open={confirming !== null}
         title={confirming === "show" ? "Reveal every card?" : "Start a new game?"}

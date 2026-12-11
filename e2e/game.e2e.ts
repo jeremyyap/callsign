@@ -142,7 +142,8 @@ test("the game survives a refresh", async ({ page }) => {
 
 test("New game asks first once a card has been picked", async ({ page }) => {
   const first = await startGame(page);
-  const newGame = page.getByRole("button", { name: "New game" });
+  // The toolbar's button: the confirm dialog has one too, still on screen as it fades out.
+  const newGame = page.locator(".toolbar").getByRole("button", { name: "New game" });
   const confirm = page.getByRole("dialog", { name: "Start a new game?" });
 
   // Nothing picked yet: no need to ask.
@@ -169,6 +170,19 @@ test("Show all reveals every card, after asking", async ({ page }) => {
   const confirm = page.getByRole("dialog", { name: "Reveal every card?" });
   await confirm.getByRole("button", { name: "Show all" }).click();
   await expect(page.locator(".card--revealed")).toHaveCount(25);
+});
+
+test("Rules opens the instructions at the top, and Close shuts them", async ({ page }) => {
+  await startGame(page);
+  await page.getByRole("button", { name: "Rules" }).click();
+  const rules = page.getByRole("dialog", { name: "How to play" });
+  await expect(rules).toBeVisible();
+  await expect(rules.getByRole("heading", { name: "How to play" })).toBeFocused();
+  await expect(rules.getByRole("heading", { name: "Guessing" })).toBeAttached();
+  expect(await rules.evaluate((d) => d.scrollTop)).toBe(0);
+
+  await rules.getByRole("button", { name: "Close" }).click();
+  await expect(rules).toBeHidden();
 });
 
 test("the Sound button remembers its setting", async ({ page }) => {

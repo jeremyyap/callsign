@@ -685,7 +685,19 @@ body::after {
 }
 
 /* Phones: fit the four toolbar buttons on one row (the smallest phones wrap). */
+.button__short {
+  display: none;
+}
+
 @media (max-width: 430px) {
+  .button--rules .button__long {
+    display: none;
+  }
+
+  .button--rules .button__short {
+    display: inline;
+  }
+
   .toolbar__buttons {
     gap: 0.4rem !important;
   }
@@ -735,7 +747,10 @@ body::after {
   }
 }
 
-/* ---------- Spymasters' dialog ---------- */
+/* ---------- Dialogs: the spymasters' map, the rules, and "are you sure?" ---------- */
+/* A dossier slides up and settles as if dropped on the desk, and slips away when closed.
+   @starting-style gives the opening animation; allow-discrete keeps a closing dialog on screen
+   until it has faded (in browsers without that, it just disappears). */
 .dossier {
   width: min(92vw, 26rem);
   padding: 0;
@@ -744,10 +759,56 @@ body::after {
   border: 0;
   border-radius: 3px;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  translate: 0 1rem;
+  rotate: 1deg;
+  transition:
+    opacity 0.18s ease-in,
+    translate 0.18s ease-in,
+    rotate 0.18s ease-in,
+    overlay 0.18s allow-discrete,
+    display 0.18s allow-discrete;
+}
+
+/* While it fades out, a closed dialog is still on screen: don't let it be clicked. */
+.dossier:not([open]) {
+  pointer-events: none;
+}
+
+.dossier[open] {
+  opacity: 1;
+  translate: 0 0;
+  rotate: 0deg;
+  transition-duration: 0.4s;
+  transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.12);
+}
+
+@starting-style {
+  .dossier[open] {
+    opacity: 0;
+    translate: 0 2.5rem;
+    rotate: -3deg;
+  }
 }
 
 .dossier::backdrop {
-  background: rgba(5, 5, 6, 0.8);
+  background: rgb(5 5 6 / 0);
+  transition:
+    background 0.18s ease-in,
+    overlay 0.18s allow-discrete,
+    display 0.18s allow-discrete;
+}
+
+.dossier[open]::backdrop {
+  background: rgb(5 5 6 / 0.8);
+  transition-duration: 0.3s;
+  transition-timing-function: ease-out;
+}
+
+@starting-style {
+  .dossier[open]::backdrop {
+    background: rgb(5 5 6 / 0);
+  }
 }
 
 .dossier__body {
@@ -805,6 +866,45 @@ body::after {
 
 .dossier--confirm {
   width: min(92vw, 24rem);
+}
+
+/* The rules are longer: a wider dossier that scrolls inside, left-aligned for reading. */
+.dossier--rules {
+  width: min(94vw, 34rem);
+  max-height: min(88vh, 46rem);
+}
+
+.dossier__title:focus {
+  outline: none;
+}
+
+.rules {
+  margin-bottom: 1.25rem;
+  text-align: left;
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+
+.rules h3 {
+  margin: 1.1rem 0 0.35rem;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.35rem;
+  letter-spacing: 0.08em;
+  border-bottom: 1px solid rgb(0 0 0 / 0.2);
+}
+
+.dossier__body .rules p {
+  margin: 0 0 0.5rem;
+}
+
+.rules ul {
+  margin: 0 0 0.5rem;
+  padding-left: 1.2rem;
+}
+
+.rules li {
+  margin-bottom: 0.25rem;
 }
 
 .dossier__actions {
