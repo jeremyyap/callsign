@@ -3,15 +3,21 @@ import { Agent, BOARD_SIZE, isValidMap, randomMap, randomWords, startingTeam, ty
 /**
  * Everything on the table. A card is covered once an operative picks it, which reveals it too;
  * "Show all" reveals every card without covering any, so it doesn't count as guessing.
+ * `turn` is the team guessing now. It stays put once the game is over, so it names the team
+ * that picked the assassin.
  */
 export type BoardState = {
   words: string[];
   map: Agent[];
   revealed: boolean[];
   covered: boolean[];
+  turn: Team;
 };
 
-export type Outcome = { kind: "win"; team: Team } | { kind: "assassin" } | null;
+export type Outcome =
+  | { kind: "win"; team: Team } // all of the team's agents found
+  | { kind: "assassin"; team: Team } // the other team picked the assassin, so this team wins
+  | null;
 
 export type Status = {
   first: Team;
@@ -21,8 +27,11 @@ export type Status = {
 
 const none = () => Array<boolean>(BOARD_SIZE).fill(false);
 
+export const otherTeam = (team: Team): Team => (team === Agent.Red ? Agent.Blue : Agent.Red);
+
 export function newBoard(): BoardState {
-  return { words: randomWords(), map: randomMap(), revealed: none(), covered: none() };
+  const map = randomMap();
+  return { words: randomWords(), map, revealed: none(), covered: none(), turn: startingTeam(map) };
 }
 
 /** Where the game stands: who went first, each team's agents still hidden, and how it ended. */
@@ -32,7 +41,9 @@ export function status(board: BoardState): Status {
   const blue = left(Agent.Blue);
 
   let outcome: Outcome = null;
-  if (board.covered[board.map.indexOf(Agent.Assassin)]) outcome = { kind: "assassin" };
+  if (board.covered[board.map.indexOf(Agent.Assassin)]) {
+    outcome = { kind: "assassin", team: otherTeam(board.turn) };
+  }
   // A team wins once all its agents are covered, even if the other team picked the last one.
   else if (red === 0) outcome = { kind: "win", team: Agent.Red };
   else if (blue === 0) outcome = { kind: "win", team: Agent.Blue };
@@ -40,14 +51,27 @@ export function status(board: BoardState): Status {
   return { first: startingTeam(board.map), left: { [Agent.Red]: red, [Agent.Blue]: blue }, outcome };
 }
 
-/** An operative picks card i. Does nothing once it's revealed or the game is over. */
+/**
+ * An operative picks card i. Their own agent lets them keep guessing; a bystander or the other
+ * team's agent ends their turn; the assassin ends the game. Does nothing once the card is
+ * revealed or the game is over.
+ */
 export function guess(board: BoardState, i: number): BoardState {
   if (board.revealed[i] || status(board).outcome) return board;
+  const agent = board.map[i];
+  const keepsTurn = agent === board.turn || agent === Agent.Assassin;
   return {
     ...board,
     revealed: board.revealed.map((v, j) => v || j === i),
     covered: board.covered.map((v, j) => v || j === i),
+    turn: keepsTurn ? board.turn : otherTeam(board.turn),
   };
+}
+
+/** The operatives stop guessing and the other team takes over. Does nothing once the game is over. */
+export function endTurn(board: BoardState): BoardState {
+  if (status(board).outcome) return board;
+  return { ...board, turn: otherTeam(board.turn) };
 }
 
 export function showAll(board: BoardState): BoardState {
@@ -76,11 +100,12 @@ export function parseBoard(json: string | null): BoardState | null {
       !isValidMap(map) ||
       !isFlags(b.revealed) ||
       !isFlags(b.covered) ||
-      b.covered.some((c, i) => c && !b.revealed![i])
+      b.covered.some((c, i) => c && !b.revealed![i]) ||
+      (b.turn !== Agent.Red && b.turn !== Agent.Blue)
     ) {
       return null;
     }
-    return { words, map, revealed: b.revealed, covered: b.covered };
+    return { words, map, revealed: b.revealed, covered: b.covered, turn: b.turn };
   } catch {
     return null;
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guess, newBoard, parseBoard, showAll, status, type BoardState } from "./boardState";
+import { endTurn, guess, newBoard, otherTeam, parseBoard, showAll, status, type BoardState } from "./boardState";
 import { Agent, startingTeam, type Team } from "./game";
 
 const cardsOf = (board: BoardState, agent: Agent) =>
@@ -17,6 +17,37 @@ describe("a new board", () => {
     expect(s.left[s.first]).toBe(9);
     expect(s.left[other]).toBe(8);
     expect(s.outcome).toBeNull();
+    expect(board.turn).toBe(s.first);
+  });
+});
+
+describe("turns", () => {
+  it("stay with a team that finds its own agent", () => {
+    const board = newBoard();
+    const after = guess(board, cardsOf(board, board.turn)[0]);
+    expect(after.turn).toBe(board.turn);
+  });
+
+  it("pass after a bystander", () => {
+    const board = newBoard();
+    expect(guess(board, cardsOf(board, Agent.Neutral)[0]).turn).toBe(otherTeam(board.turn));
+  });
+
+  it("pass after the other team's agent", () => {
+    const board = newBoard();
+    expect(guess(board, cardsOf(board, otherTeam(board.turn))[0]).turn).toBe(otherTeam(board.turn));
+  });
+
+  it("pass when the team ends its turn", () => {
+    const board = newBoard();
+    expect(endTurn(board).turn).toBe(otherTeam(board.turn));
+    expect(endTurn(endTurn(board)).turn).toBe(board.turn);
+  });
+
+  it("can't be ended once the game is over", () => {
+    const board = newBoard();
+    const over = guess(board, cardsOf(board, Agent.Assassin)[0]);
+    expect(endTurn(over)).toBe(over);
   });
 });
 
@@ -53,7 +84,7 @@ describe("the end of the game", () => {
   });
 
   it("is a win even when the other team picks the last agent", () => {
-    // Order doesn't matter: the board doesn't track turns, only what's covered.
+    // Only what's covered matters, not whose turn it was.
     const board = newBoard();
     const red = cardsOf(board, Agent.Red);
     const blue = cardsOf(board, Agent.Blue);
@@ -61,10 +92,13 @@ describe("the end of the game", () => {
     expect(status(after).outcome).toEqual({ kind: "win", team: Agent.Red });
   });
 
-  it("comes at once when the assassin is picked", () => {
+  it("comes at once when the assassin is picked, and the other team wins", () => {
     const board = newBoard();
     const after = guess(board, cardsOf(board, Agent.Assassin)[0]);
-    expect(status(after).outcome).toEqual({ kind: "assassin" });
+    expect(status(after).outcome).toEqual({ kind: "assassin", team: otherTeam(board.turn) });
+    // Same on the second team's turn.
+    const later = guess(endTurn(board), cardsOf(board, Agent.Assassin)[0]);
+    expect(status(later).outcome).toEqual({ kind: "assassin", team: board.turn });
   });
 
   it("stops further guesses", () => {
@@ -98,5 +132,7 @@ describe("saved boards", () => {
     expect(tweak({ map: board.map.map(() => Agent.Red) })).toBeNull();
     expect(tweak({ revealed: "yes" })).toBeNull();
     expect(tweak({ covered: board.covered.map((_, i) => i === 0) })).toBeNull(); // covered but not revealed
+    expect(tweak({ turn: undefined })).toBeNull();
+    expect(tweak({ turn: Agent.Assassin })).toBeNull();
   });
 });
