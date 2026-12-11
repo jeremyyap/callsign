@@ -29,10 +29,12 @@ npm run preview   # serve the production build
 ## How it works
 
 - `index.html` is the board and `spymaster.html` is the spymasters' map; Vite builds both.
-- `src/game.ts` deals the words and the map, and packs the map into a 9-character code.
-  The code format is unchanged since 2016, so old codes and QR links still work, and
-  `src/game.test.ts` checks it against the original functions. Don't change `CODE_CHARS`
-  or the bit layout without breaking every existing code.
+- `src/game.ts` deals the words and the map (the key card), following the rules:
+  9 agents for the starting team, 8 for the other, 7 bystanders and 1 assassin.
+- `src/mapCode.ts` packs a map into a 10-character code like `7KQ2M-XD94F`. The map's number
+  takes 39 bits and the other 11 are a check, so about 1 typo in 2,800 gets through. Codes
+  use Crockford's base 32 (no I, L, O or U), and typing ignores case, spaces and dashes.
+  Changing the alphabet, the numbering or the scrambling breaks every code already shown.
 - `src/words.ts` holds the 400 words a board is drawn from.
 
 ## Deploy
