@@ -37,7 +37,7 @@ npm run preview   # serve the production build
 
 ## Deploy
 
-Every push to `master` runs `.github/workflows/deploy.yml`, which tests, builds the site and
+Every push to `main` runs `.github/workflows/deploy.yml`, which tests, builds the site and
 publishes `dist/` to GitHub Pages. In the repo's **Settings → Pages**, **Source** must be set
 to **GitHub Actions**. `vite.config.ts` uses `base: "/codenames/"` because this is a project
 site under the `jeremyy.dev` user site.
