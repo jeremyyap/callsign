@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { paperLook } from "./paper";
 import { loadSoundOn, play, playFlips, saveSoundOn, type Sound } from "./sound";
+import CardSymbol, { InkFilter } from "./components/CardSymbol";
 import ConfirmDialog from "./components/ConfirmDialog";
 import SpymasterDialog from "./components/SpymasterDialog";
 import TurnBanner, { handoverReason, randomLook, type Handover } from "./components/TurnBanner";
@@ -179,12 +180,20 @@ export default function Board() {
               onClick={() => pick(i)}
               aria-label={revealed ? `${word}: ${agentNames[agent]}` : word}
             >
+              {revealed && (
+                <>
+                  <span className="card__ink" aria-hidden="true" />
+                  <CardSymbol agent={agent} />
+                </>
+              )}
               <span className="card__face">
                 <span className="card__word">{word}</span>
               </span>
             </button>
           );
         })}
+
+        <InkFilter />
 
         {/* Always present, so screen readers announce the outcome when it appears. */}
         <div className="verdict" role="status">

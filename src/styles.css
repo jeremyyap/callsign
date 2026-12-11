@@ -9,6 +9,9 @@
   --blue: #2f629a;
   --bystander: #a89a7c;
   --assassin: #050506;
+  /* Revealed cards' ink: large soft blotches, and a mask that leaves a few small specks bare. */
+  --ink-mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.4 -0.15'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23m)'/%3E%3C/svg%3E");
+  --ink-specks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -20 16.6'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   /* Paper fibre: fine brown noise, see-through, laid over the cards. */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.12 0 0 0 0.42 -0.15'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23f)'/%3E%3C/svg%3E");
 
@@ -278,11 +281,50 @@ body::after {
   }
 }
 
+/* A revealed card is the same aged paper with its colour stamped on in ink (.card__ink), and a
+   faint symbol behind the word (CardSymbol.tsx). */
 .card--revealed {
+  position: relative;
   cursor: default;
   color: var(--paper);
-  background: var(--card-colour);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 10px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.card__ink {
+  position: absolute;
+  inset: 5px;
+  border-radius: 2px;
+  /* Uneven ink: blotches of darker and lighter colour, rough edges, and a few specks it missed. */
+  background: var(--ink-mottle) 0 0 / 240px 240px, var(--card-colour);
+  box-shadow: inset 0 0 14px rgb(0 0 0 / 0.35);
+  filter: url(#ink-edge);
+  -webkit-mask: var(--ink-specks) var(--grain-shift, 0 0) / 160px 160px;
+  mask: var(--ink-specks) var(--grain-shift, 0 0) / 160px 160px;
+}
+
+.card__symbol {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: 84%;
+  aspect-ratio: 1;
+  color: #000;
+  opacity: 0.26;
+  pointer-events: none;
+}
+
+.agent-red .card__symbol {
+  height: 60%;
+  aspect-ratio: 2;
+}
+
+.agent-neutral .card__symbol {
+  color: #28200f;
+}
+
+.agent-assassin .card__symbol {
+  color: var(--red);
+  opacity: 0.5;
 }
 
 .agent-red { --card-colour: var(--red); }
@@ -290,7 +332,14 @@ body::after {
 .agent-neutral { --card-colour: var(--bystander); color: var(--ink); }
 .agent-assassin {
   --card-colour: var(--assassin);
-  box-shadow: inset 0 0 0 2px var(--red), 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+/* The assassin's black is solid, with a red line round it: specks there look like stars. */
+.agent-assassin .card__ink {
+  inset: 4px;
+  -webkit-mask: none;
+  mask: none;
+  box-shadow: inset 0 0 0 2px var(--red), inset 0 0 14px rgb(0 0 0 / 0.5);
 }
 
 /* ---------- Turning a card over ----------
@@ -894,6 +943,7 @@ body::after {
 
 .keycard__cell.agent-assassin {
   border: 2px solid var(--red);
+  box-shadow: inset 0 0 0 2px var(--red), 0 4px 10px rgba(0, 0, 0, 0.5);
 }
 
 /* An ✕ so the assassin doesn't rely on colour alone. */
