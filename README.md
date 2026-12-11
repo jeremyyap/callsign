@@ -16,7 +16,7 @@ You still need people to give the clues; this replaces the cards and the key car
 
 ## Run locally
 
-Needs Node 20 or newer.
+Needs Node 26, the version in `.node-version`, which nodenv and the deploy workflow read.
 
 ```bash
 npm install
