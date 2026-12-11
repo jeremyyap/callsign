@@ -1,0 +1,184 @@
+// Noir sound effects, synthesised with Web Audio so there are no files to load.
+// Off by default; the choice is remembered on this device.
+
+const STORAGE_KEY = "codenames:sound:v1";
+
+export const loadSoundOn = (): boolean => {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === "on";
+  } catch {
+    return false;
+  }
+};
+
+export const saveSoundOn = (on: boolean) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, on ? "on" : "off");
+  } catch {
+    // Private mode or storage full: the choice just won't stick.
+  }
+};
+
+let ctx: AudioContext | null = null;
+let noise: AudioBuffer | null = null;
+/** Everything plays through this: one place to set the volume. */
+let master: GainNode | null = null;
+const VOLUME = 1.2;
+
+// Created on first use, which is always a click, so browsers allow it to play.
+function audio(): AudioContext | null {
+  if (typeof AudioContext === "undefined") return null;
+  if (!ctx) {
+    ctx = new AudioContext();
+    // Catches only the loudest peaks (the assassin's chord), so the extra volume doesn't clip.
+    const limiter = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.1 });
+    master = new GainNode(ctx, { gain: VOLUME });
+    master.connect(limiter).connect(ctx.destination);
+  }
+  if (ctx.state === "suspended") void ctx.resume();
+  if (!noise) {
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  return ctx;
+}
+
+const out = () => master!;
+
+/** A gain that rises fast to `peak` and dies away over `decay` seconds, starting at `at`. */
+function envelope(c: AudioContext, at: number, peak: number, decay: number, attack = 0.004) {
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(peak, at + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
+  g.connect(out());
+  return g;
+}
+
+function burst(c: AudioContext, at: number, out: AudioNode, length: number, filter: BiquadFilterType, freq: number, q = 1) {
+  const src = c.createBufferSource();
+  src.buffer = noise;
+  const f = c.createBiquadFilter();
+  f.type = filter;
+  f.frequency.value = freq;
+  f.Q.value = q;
+  src.connect(f).connect(out);
+  src.start(at, Math.random() * 0.5, length);
+  return f;
+}
+
+function tone(c: AudioContext, at: number, out: AudioNode, type: OscillatorType, freq: number, length: number) {
+  const o = c.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, at);
+  o.connect(out);
+  o.start(at);
+  o.stop(at + length);
+  return o;
+}
+
+/** A typewriter key striking: a sharp click over a short, papery thwack. */
+function clack() {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime;
+  const pitch = 0.9 + Math.random() * 0.2; // no two keys quite alike
+  burst(c, t, envelope(c, t, 0.5, 0.025, 0.001), 0.04, "highpass", 3200 * pitch);
+  burst(c, t + 0.008, envelope(c, t + 0.008, 0.35, 0.07, 0.002), 0.1, "bandpass", 900 * pitch, 1.5);
+  tone(c, t, envelope(c, t, 0.12, 0.05, 0.001), "triangle", 180 * pitch, 0.08);
+}
+
+/** The turn passing: a low piano-like note with a soft swell of air behind it, as the band sweeps in. */
+function handover(delay: number) {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime + delay;
+  const swell = c.createGain();
+  swell.gain.setValueAtTime(0.0001, t);
+  swell.gain.exponentialRampToValueAtTime(0.12, t + 0.35);
+  swell.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+  swell.connect(out());
+  const sweep = burst(c, t, swell, 1.2, "bandpass", 300, 2);
+  sweep.frequency.exponentialRampToValueAtTime(1600, t + 0.6);
+  sweep.frequency.exponentialRampToValueAtTime(500, t + 1.2);
+  for (const f of [55, 82.4, 110]) {
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(900, t);
+    lp.frequency.exponentialRampToValueAtTime(200, t + 1.4);
+    lp.connect(envelope(c, t, 0.13, 1.5, 0.01));
+    tone(c, t, lp, "sawtooth", f, 1.6);
+  }
+}
+
+// The stamp drops in over 0.35s with a bounce (styles.css, .verdict__stamp) and hits the board
+// about 0.14s in: the thud goes there.
+const STAMP_LANDS = 0.14;
+
+/** A rubber stamp coming down: a dull thump with a slap on top. */
+function stamp(at: number) {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime + at;
+  const thump = tone(c, t, envelope(c, t, 0.6, 0.18, 0.002), "sine", 120, 0.25);
+  thump.frequency.exponentialRampToValueAtTime(45, t + 0.18);
+  burst(c, t, envelope(c, t, 0.4, 0.09, 0.001), 0.12, "lowpass", 1800);
+}
+
+/** Contacting the assassin: a muted brass stab, falling, over a low rumble. */
+function assassin() {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime;
+  for (const [f, detune] of [[146.8, -6], [155.6, 5], [207.7, -3], [293.7, 4]] as const) {
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.Q.value = 4;
+    lp.frequency.setValueAtTime(400, t);
+    lp.frequency.exponentialRampToValueAtTime(2400, t + 0.06);
+    lp.frequency.exponentialRampToValueAtTime(300, t + 1.6);
+    lp.connect(envelope(c, t, 0.12, 1.9, 0.03));
+    const o = tone(c, t, lp, "sawtooth", f, 2.2);
+    o.detune.value = detune;
+    o.frequency.setValueAtTime(f, t + 0.5);
+    o.frequency.exponentialRampToValueAtTime(f * 0.94, t + 2); // the floor going out from under you
+  }
+  const rumble = c.createGain();
+  rumble.gain.setValueAtTime(0.0001, t);
+  rumble.gain.exponentialRampToValueAtTime(0.35, t + 0.1);
+  rumble.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+  rumble.connect(out());
+  burst(c, t, rumble, 2.2, "lowpass", 120);
+  stamp(STAMP_LANDS);
+}
+
+/** A team finding all its agents: two rising notes, then the stamp. */
+function win() {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime;
+  [[196, 0], [293.7, 0.14], [392, 0.14]].forEach(([f, at]) => {
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 1400;
+    lp.connect(envelope(c, t + at, 0.1, 1.4, 0.02));
+    tone(c, t + at, lp, "sawtooth", f, 1.6);
+  });
+  stamp(STAMP_LANDS);
+}
+
+export type Sound = "reveal" | "handover" | "handover-now" | "assassin" | "win";
+
+export function play(sound: Sound) {
+  try {
+    if (sound === "reveal") clack();
+    // Timed to the band sweeping in (styles.css): 0.3s after a wrong card, at once after End turn.
+    if (sound === "handover") handover(0.3);
+    if (sound === "handover-now") handover(0);
+    if (sound === "assassin") assassin();
+    if (sound === "win") win();
+  } catch {
+    // Sound is a nicety: never let it break the game.
+  }
+}

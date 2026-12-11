@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { loadSoundOn, play, saveSoundOn, type Sound } from "./sound";
 import ConfirmDialog from "./components/ConfirmDialog";
 import SpymasterDialog from "./components/SpymasterDialog";
 import TurnBanner, { handoverReason, randomLook, type Handover } from "./components/TurnBanner";
@@ -62,11 +63,24 @@ export default function Board() {
   const [handover, setHandover] = useState<Handover | null>(null);
   const clearHandover = useCallback(() => setHandover(null), []);
 
+  const [soundOn, setSoundOn] = useState(loadSoundOn);
+  const sound = (s: Sound) => soundOn && play(s);
+  const toggleSound = () => {
+    const on = !soundOn;
+    setSoundOn(on);
+    saveSoundOn(on);
+    if (on) play("reveal"); // a sample, so you know it's working
+  };
+
   const pick = (i: number) => {
     const next = guess(board, i);
     if (next === board) return;
     const reason = turnPassedBy(board, i);
+    const result = status(next).outcome;
     setBoard(next);
+    sound("reveal");
+    if (result) sound(result.kind === "assassin" ? "assassin" : "win");
+    else if (reason) sound("handover");
     // A new pick cuts any banner short; a wrong one starts a new banner.
     setHandover(reason && { id: Date.now(), from: board.turn, to: next.turn, reason, ...randomLook() });
   };
@@ -75,6 +89,7 @@ export default function Board() {
     const next = endTurn(board);
     if (next === board) return;
     setBoard(next);
+    sound("handover-now");
     setHandover({ id: Date.now(), from: board.turn, to: next.turn, reason: "ended", ...randomLook() });
   };
 
@@ -111,6 +126,14 @@ export default function Board() {
         <div className="toolbar__buttons">
           <button type="button" className="button button--accent" onClick={() => setDialogOpen(true)}>
             Spymasters
+          </button>
+          <button
+            type="button"
+            className={soundOn ? "button button--sound" : "button button--sound button--off"}
+            aria-pressed={soundOn}
+            onClick={toggleSound}
+          >
+            Sound {soundOn ? "on" : "off"}
           </button>
           <button type="button" className="button" onClick={askShowAll}>
             Show all
