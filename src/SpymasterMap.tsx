@@ -16,8 +16,16 @@ const cellNames: Record<Agent, string> = {
   [Agent.Assassin]: "assassin",
 };
 
-/** The code from a link like spymaster?Ab3dE5gH9, as the QR code on the board makes. */
-const codeFromUrl = location.search.slice(1);
+/** The code from a link like spymaster?7KQ2M-XD94F, as the QR code on the board makes. */
+const codeFromUrl = readCodeFromUrl();
+
+function readCodeFromUrl(): string {
+  try {
+    return decodeURIComponent(location.search.slice(1));
+  } catch {
+    return ""; // a malformed %-escape
+  }
+}
 
 export default function SpymasterMap() {
   const [input, setInput] = useState(codeFromUrl);
@@ -26,9 +34,10 @@ export default function SpymasterMap() {
 
   const show = (e: FormEvent) => {
     e.preventDefault();
-    const decoded = decodeMap(input.trim());
+    const decoded = decodeMap(input);
     setError(!decoded);
-    if (decoded) setMap(decoded);
+    // Don't leave the last map up next to the error: it could be mistaken for this one.
+    setMap(decoded);
   };
 
   const team = map && startingTeam(map);
@@ -72,7 +81,8 @@ export default function SpymasterMap() {
             className="code-form__input"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            maxLength={CODE_LENGTH + 2}
+            maxLength={CODE_LENGTH + 10}
+            placeholder="7KQ2M-XD94F"
             autoComplete="off"
             autoCapitalize="off"
             autoCorrect="off"
@@ -86,7 +96,7 @@ export default function SpymasterMap() {
         </div>
         {error && (
           <p id="map-code-error" className="code-form__error" role="alert">
-            That map code isn't valid. It should be the 9 characters shown on the board.
+            That map code doesn't work. Check it against the 10 characters shown on the board.
           </p>
         )}
       </form>

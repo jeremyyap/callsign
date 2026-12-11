@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import QrCode from "./QrCode";
+import { formatCode } from "../mapCode";
 import { spymasterLink, spymasterPage } from "../links";
 
 type Props = { code: string; open: boolean; onClose: () => void };
@@ -35,7 +36,7 @@ export default function SpymasterDialog({ code, open, onClose }: Props) {
         <p>
           Or go to <span className="page-name">{pageName}</span> and enter the map code:
         </p>
-        <p className="map-code">{code}</p>
+        <p className="map-code">{formatCode(code)}</p>
         <button type="button" className="button" onClick={onClose}>
           Close
         </button>
