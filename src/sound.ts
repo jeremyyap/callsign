@@ -78,23 +78,29 @@ function tone(c: AudioContext, at: number, out: AudioNode, type: OscillatorType,
   return o;
 }
 
+// Every sound varies a little each time it plays, so repeats don't sound canned.
+/** A random factor within ±`amount` of 1, e.g. vary(0.1) is 0.9–1.1. */
+const vary = (amount: number) => 1 + (Math.random() * 2 - 1) * amount;
+const pick = <T,>(options: readonly T[]): T => options[Math.floor(Math.random() * options.length)];
+
 /** A card turned over: a papery swish as it goes edge-on, then a soft tap as it settles (timed
  *  to the 0.55s flip in styles.css). */
 function flip(delay = 0) {
   const c = audio();
   if (!c) return;
   const t = c.currentTime + delay;
-  const pitch = 0.9 + Math.random() * 0.2; // no two cards quite alike
+  const pitch = vary(0.1); // no two cards quite alike
   const swish = c.createGain();
+  const peak = t + 0.12 * vary(0.2);
   swish.gain.setValueAtTime(0.0001, t);
-  swish.gain.exponentialRampToValueAtTime(0.32, t + 0.12);
-  swish.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+  swish.gain.exponentialRampToValueAtTime(0.32 * vary(0.2), peak);
+  swish.gain.exponentialRampToValueAtTime(0.0001, t + 0.3 * vary(0.1));
   swish.connect(out());
-  const air = burst(c, t, swish, 0.32, "bandpass", 1800 * pitch, 0.8);
-  air.frequency.exponentialRampToValueAtTime(5200 * pitch, t + 0.25);
-  const land = t + 0.42;
-  burst(c, land, envelope(c, land, 0.16, 0.07, 0.006), 0.1, "bandpass", 900 * pitch, 1);
-  tone(c, land, envelope(c, land, 0.06, 0.08, 0.006), "sine", 130 * pitch, 0.12);
+  const air = burst(c, t, swish, 0.34, "bandpass", 1800 * pitch, 0.8 * vary(0.3));
+  air.frequency.exponentialRampToValueAtTime(5200 * pitch * vary(0.15), t + 0.25);
+  const land = t + 0.42 + (Math.random() - 0.5) * 0.04;
+  burst(c, land, envelope(c, land, 0.16 * vary(0.25), 0.07 * vary(0.2), 0.006), 0.1, "bandpass", 900 * vary(0.15), 1);
+  tone(c, land, envelope(c, land, 0.06 * vary(0.3), 0.08, 0.006), "sine", 130 * vary(0.1), 0.12);
 }
 
 /** The turn passing: a low piano-like note with a soft swell of air behind it, as the band sweeps in. */
@@ -104,19 +110,22 @@ function handover(delay: number) {
   const t = c.currentTime + delay;
   const swell = c.createGain();
   swell.gain.setValueAtTime(0.0001, t);
-  swell.gain.exponentialRampToValueAtTime(0.12, t + 0.35);
+  swell.gain.exponentialRampToValueAtTime(0.12 * vary(0.2), t + 0.35 * vary(0.15));
   swell.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
   swell.connect(out());
-  const sweep = burst(c, t, swell, 1.2, "bandpass", 300, 2);
-  sweep.frequency.exponentialRampToValueAtTime(1600, t + 0.6);
+  const sweep = burst(c, t, swell, 1.2, "bandpass", 300 * vary(0.2), 2);
+  sweep.frequency.exponentialRampToValueAtTime(1600 * vary(0.25), t + 0.6 * vary(0.15));
   sweep.frequency.exponentialRampToValueAtTime(500, t + 1.2);
-  for (const f of [55, 82.4, 110]) {
+  // A low note from a handful of dark roots (A, G, B flat), with its fifth and octave.
+  const root = pick([55, 49, 58.27]);
+  for (const ratio of [1, 1.498, 2]) {
+    const f = root * ratio;
     const lp = c.createBiquadFilter();
     lp.type = "lowpass";
-    lp.frequency.setValueAtTime(900, t);
+    lp.frequency.setValueAtTime(900 * vary(0.2), t);
     lp.frequency.exponentialRampToValueAtTime(200, t + 1.4);
     lp.connect(envelope(c, t, 0.13, 1.5, 0.01));
-    tone(c, t, lp, "sawtooth", f, 1.6);
+    tone(c, t, lp, "sawtooth", f, 1.6).detune.value = (Math.random() - 0.5) * 12;
   }
 }
 
@@ -132,9 +141,9 @@ function stamp(at: number) {
   const c = audio();
   if (!c) return;
   const t = c.currentTime + at;
-  const thump = tone(c, t, envelope(c, t, 0.6, 0.18, 0.002), "sine", 120, 0.25);
-  thump.frequency.exponentialRampToValueAtTime(45, t + 0.18);
-  burst(c, t, envelope(c, t, 0.4, 0.09, 0.001), 0.12, "lowpass", 1800);
+  const thump = tone(c, t, envelope(c, t, 0.6 * vary(0.15), 0.18 * vary(0.15), 0.002), "sine", 120 * vary(0.12), 0.25);
+  thump.frequency.exponentialRampToValueAtTime(45 * vary(0.12), t + 0.18);
+  burst(c, t, envelope(c, t, 0.4 * vary(0.2), 0.09 * vary(0.2), 0.001), 0.12, "lowpass", 1800 * vary(0.2));
 }
 
 /** Contacting the assassin: a muted brass stab, falling, over a low rumble. */
@@ -142,7 +151,11 @@ function assassin() {
   const c = audio();
   if (!c) return;
   const t = c.currentTime;
-  for (const [f, detune] of [[146.8, -6], [155.6, 5], [207.7, -3], [293.7, 4]] as const) {
+  const key = pick([1, 0.944, 1.059]); // the same clash, in D, C sharp or E flat
+  const fall = 0.94 * vary(0.02);
+  for (const [base, spread] of [[146.8, -6], [155.6, 5], [207.7, -3], [293.7, 4]] as const) {
+    const f = base * key;
+    const detune = spread * vary(0.6);
     const lp = c.createBiquadFilter();
     lp.type = "lowpass";
     lp.Q.value = 4;
@@ -153,14 +166,14 @@ function assassin() {
     const o = tone(c, t, lp, "sawtooth", f, 2.2);
     o.detune.value = detune;
     o.frequency.setValueAtTime(f, t + 0.5);
-    o.frequency.exponentialRampToValueAtTime(f * 0.94, t + 2); // the floor going out from under you
+    o.frequency.exponentialRampToValueAtTime(f * fall, t + 2); // the floor going out from under you
   }
   const rumble = c.createGain();
   rumble.gain.setValueAtTime(0.0001, t);
   rumble.gain.exponentialRampToValueAtTime(0.35, t + 0.1);
   rumble.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
   rumble.connect(out());
-  burst(c, t, rumble, 2.2, "lowpass", 120);
+  burst(c, t, rumble, 2.2, "lowpass", 120 * vary(0.25));
   stamp(STAMP_AFTER_FLIP + STAMP_LANDS);
 }
 
@@ -169,12 +182,16 @@ function win() {
   const c = audio();
   if (!c) return;
   const t = c.currentTime;
-  [[196, 0], [293.7, 0.14], [392, 0.14]].forEach(([f, at]) => {
+  // A root, then a fifth or fourth over the octave, from a few keys.
+  const root = pick([196, 174.6, 220]);
+  const upper = pick([1.498, 1.335]);
+  const gap = 0.14 * vary(0.2);
+  [[root, 0], [root * upper, gap], [root * 2, gap]].forEach(([f, at]) => {
     const lp = c.createBiquadFilter();
     lp.type = "lowpass";
-    lp.frequency.value = 1400;
+    lp.frequency.value = 1400 * vary(0.2);
     lp.connect(envelope(c, t + at, 0.1, 1.4, 0.02));
-    tone(c, t + at, lp, "sawtooth", f, 1.6);
+    tone(c, t + at, lp, "sawtooth", f, 1.6).detune.value = (Math.random() - 0.5) * 10;
   });
   stamp(STAMP_AFTER_FLIP + STAMP_LANDS);
 }
