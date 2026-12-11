@@ -121,6 +121,13 @@ export default function Board() {
 
   // New game and Show all can't be taken back, so ask first while a game is under way.
   const [confirming, setConfirming] = useState<"new" | "show" | null>(null);
+  // The last confirmation asked for, kept after it closes, so the dialog doesn't switch to the
+  // other one's words while it fades out.
+  const [lastConfirm, setLastConfirm] = useState<"new" | "show">("new");
+  useEffect(() => {
+    if (confirming) setLastConfirm(confirming);
+  }, [confirming]);
+  const confirmKind = confirming ?? lastConfirm;
   const inProgress = !outcome && board.covered.some(Boolean);
   const askNewGame = () => (inProgress ? setConfirming("new") : startNewGame());
   const revealAll = () => {
@@ -265,13 +272,13 @@ export default function Board() {
       <RulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)} />
       <ConfirmDialog
         open={confirming !== null}
-        title={confirming === "show" ? "Reveal every card?" : "Start a new game?"}
+        title={confirmKind === "show" ? "Reveal every card?" : "Start a new game?"}
         message={
-          confirming === "show"
+          confirmKind === "show"
             ? "Everyone will see the whole map, and this game can't go on."
             : "This board and its map will be gone for good."
         }
-        confirmLabel={confirming === "show" ? "Show all" : "New game"}
+        confirmLabel={confirmKind === "show" ? "Show all" : "New game"}
         onConfirm={confirm}
         onCancel={() => setConfirming(null)}
       />

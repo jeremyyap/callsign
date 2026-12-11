@@ -192,6 +192,26 @@ test("Rules opens the instructions at the top, and Close shuts them", async ({ p
   await expect(rules).toBeHidden();
 });
 
+test("a confirmation keeps its own words while it fades out", async ({ page }) => {
+  await startGame(page);
+  await page.getByRole("button", { name: "Show all" }).click();
+  const confirm = page.getByRole("dialog", { name: "Reveal every card?" });
+  await confirm.getByRole("button", { name: "Keep playing" }).click();
+
+  // Read the title every frame until the dialog has gone.
+  const titles = await page.evaluate(async () => {
+    const dialog = document.querySelector<HTMLDialogElement>(".dossier--confirm")!;
+    const seen = new Set<string>();
+    const start = performance.now();
+    while (getComputedStyle(dialog).display !== "none" && performance.now() - start < 2000) {
+      seen.add(dialog.querySelector(".dossier__title")!.textContent!);
+      await new Promise(requestAnimationFrame);
+    }
+    return [...seen];
+  });
+  expect(titles).toEqual(["Reveal every card?"]);
+});
+
 test("the Sound button remembers its setting", async ({ page }) => {
   await startGame(page);
   const sound = page.getByRole("button", { name: /^Sound/ });
