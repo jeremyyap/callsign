@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import SpymasterDialog from "./components/SpymasterDialog";
-import { Agent, randomMap, randomWords } from "./game";
+import { guess, loadBoard, newBoard, saveBoard, showAll } from "./boardState";
+import { Agent } from "./game";
 import { encodeMap } from "./mapCode";
-
-type Game = { words: string[]; map: Agent[]; code: string };
 
 const agentNames: Record<Agent, string> = {
   [Agent.Neutral]: "innocent bystander",
@@ -19,49 +18,39 @@ const agentClass: Record<Agent, string> = {
   [Agent.Assassin]: "agent-assassin",
 };
 
-function newGame(): Game {
-  const map = randomMap();
-  return { words: randomWords(), map, code: encodeMap(map) };
-}
-
-const none = () => Array<boolean>(25).fill(false);
+// A game saved before a refresh, if there is one.
+const saved = loadBoard();
 
 export default function Board() {
-  const [game, setGame] = useState(newGame);
-  // Revealed cards show their colour. Covered cards were guessed, so their word is faded too;
-  // "Show all" reveals every card without covering it.
-  const [revealed, setRevealed] = useState(none);
-  const [covered, setCovered] = useState(none);
-  const [dialogOpen, setDialogOpen] = useState(true);
+  const [board, setBoard] = useState(() => saved ?? newBoard());
+  const code = useMemo(() => encodeMap(board.map), [board.map]);
+  // Spymasters need the map for a freshly dealt board, not for one restored after a refresh.
+  const [dialogOpen, setDialogOpen] = useState(!saved);
 
-  const guess = (i: number) => {
-    if (revealed[i]) return;
-    setRevealed((r) => r.map((v, j) => v || j === i));
-    setCovered((c) => c.map((v, j) => v || j === i));
-  };
+  useEffect(() => saveBoard(board), [board]);
 
   const startNewGame = () => {
-    setGame(newGame());
-    setRevealed(none());
-    setCovered(none());
+    setBoard(newBoard());
     setDialogOpen(true);
   };
 
   return (
     <>
       <main className="board" aria-label="Codenames">
-        {game.words.map((word, i) => {
-          const agent = game.map[i];
+        {board.words.map((word, i) => {
+          const agent = board.map[i];
+          const revealed = board.revealed[i];
           const classes = ["card"];
-          if (revealed[i]) classes.push("card--revealed", agentClass[agent]);
-          if (covered[i]) classes.push("card--covered");
+          // Revealed cards show their colour. Covered cards were guessed, so their word fades too.
+          if (revealed) classes.push("card--revealed", agentClass[agent]);
+          if (board.covered[i]) classes.push("card--covered");
           return (
             <button
-              key={`${game.code}-${i}`}
+              key={`${code}-${i}`}
               type="button"
               className={classes.join(" ")}
-              onClick={() => guess(i)}
-              aria-label={revealed[i] ? `${word}: ${agentNames[agent]}` : word}
+              onClick={() => setBoard((b) => guess(b, i))}
+              aria-label={revealed ? `${word}: ${agentNames[agent]}` : word}
             >
               <span className="card__face">
                 <span className="card__word">{word}</span>
@@ -77,7 +66,7 @@ export default function Board() {
           <button type="button" className="button button--accent" onClick={() => setDialogOpen(true)}>
             Spymasters
           </button>
-          <button type="button" className="button" onClick={() => setRevealed(Array(25).fill(true))}>
+          <button type="button" className="button" onClick={() => setBoard(showAll)}>
             Show all
           </button>
           <button type="button" className="button" onClick={startNewGame}>
@@ -86,7 +75,7 @@ export default function Board() {
         </div>
       </footer>
 
-      <SpymasterDialog code={game.code} open={dialogOpen} onClose={() => setDialogOpen(false)} />
+      <SpymasterDialog code={code} open={dialogOpen} onClose={() => setDialogOpen(false)} />
     </>
   );
 }
