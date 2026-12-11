@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import SpymasterDialog from "./components/SpymasterDialog";
-import { guess, loadBoard, newBoard, saveBoard, showAll } from "./boardState";
-import { Agent } from "./game";
+import { guess, loadBoard, newBoard, saveBoard, showAll, status } from "./boardState";
+import { Agent, type Team } from "./game";
 import { encodeMap } from "./mapCode";
 
 const agentNames: Record<Agent, string> = {
@@ -18,12 +18,16 @@ const agentClass: Record<Agent, string> = {
   [Agent.Assassin]: "agent-assassin",
 };
 
+const teamNames: Record<Team, string> = { [Agent.Red]: "Red", [Agent.Blue]: "Blue" };
+
 // A game saved before a refresh, if there is one.
 const saved = loadBoard();
 
 export default function Board() {
   const [board, setBoard] = useState(() => saved ?? newBoard());
   const code = useMemo(() => encodeMap(board.map), [board.map]);
+  const { first, left } = status(board);
+  const second: Team = first === Agent.Red ? Agent.Blue : Agent.Red;
   // Spymasters need the map for a freshly dealt board, not for one restored after a refresh.
   const [dialogOpen, setDialogOpen] = useState(!saved);
 
@@ -62,6 +66,15 @@ export default function Board() {
 
       <footer className="toolbar">
         <h1 className="wordmark">Codenames</h1>
+        <div className="tally">
+          {[first, second].map((team) => (
+            <span key={team} className={`tally__team ${agentClass[team]}`}>
+              {teamNames[team]} <span className="tally__count">{left[team]}</span>
+              <span className="visually-hidden"> agents left</span>
+            </span>
+          ))}
+          <span className="tally__first">{teamNames[first]} goes first</span>
+        </div>
         <div className="toolbar__buttons">
           <button type="button" className="button button--accent" onClick={() => setDialogOpen(true)}>
             Spymasters
