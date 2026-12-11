@@ -339,6 +339,28 @@ body::after {
   --card-colour: var(--assassin);
 }
 
+/* On the board, the ink is a ready-made image for each colour (scripts/render-ink.mjs), not
+   live filters: Show all flips 25 cards at once, and redrawing the filters for each made it
+   stutter. Cards show the image mirrored one of four ways, so they don't all look alike. The
+   assassin keeps the live edge above: it's one card, and its red line must follow that edge. */
+.card:not(.agent-assassin) .card__ink {
+  inset: 2px;
+  filter: none;
+  -webkit-mask: none;
+  mask: none;
+  box-shadow: none;
+  /* No colour behind it: the image's ragged edge and bare specks must show the paper. */
+  background: var(--ink-image) 0 0 / 100% 100% no-repeat;
+}
+
+.card.agent-red { --ink-image: url("./assets/ink-red.webp"); }
+.card.agent-blue { --ink-image: url("./assets/ink-blue.webp"); }
+.card.agent-neutral { --ink-image: url("./assets/ink-bystander.webp"); }
+
+.card:nth-child(4n + 1) .card__ink { scale: -1 1; }
+.card:nth-child(4n + 2) .card__ink { scale: 1 -1; }
+.card:nth-child(4n + 3) .card__ink { scale: -1 -1; }
+
 /* The assassin's black is solid, with a red line round it: specks there look like stars. */
 .agent-assassin .card__ink {
   inset: 4px;

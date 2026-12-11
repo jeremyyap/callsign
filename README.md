@@ -25,6 +25,7 @@ npm test          # unit tests: game rules, map codes, board state
 npm run test:e2e  # browser tests: plays the app in headless Chromium
 npm run build     # production build in dist/
 npm run preview   # serve the production build
+npm run render-ink  # redraw the revealed cards' ink images in src/assets/
 ```
 
 The browser tests (`e2e/`, with Playwright) run on your machine only, not in the deploy
