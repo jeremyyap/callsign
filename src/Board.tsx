@@ -28,7 +28,7 @@ const none = () => Array<boolean>(25).fill(false);
 
 export default function Board() {
   const [game, setGame] = useState(newGame);
-  // Revealed cards show their colour. Covered cards were guessed, so their word is hidden too;
+  // Revealed cards show their colour. Covered cards were guessed, so their word is faded too;
   // "Show all" reveals every card without covering it.
   const [revealed, setRevealed] = useState(none);
   const [covered, setCovered] = useState(none);

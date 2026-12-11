@@ -148,14 +148,21 @@ body::after {
   overflow-wrap: anywhere;
 }
 
-/* A guessed card is covered: its word is hidden until you hover over it. */
+/* A guessed card is covered: its word fades back, so the words still in play stand out
+   but it can still be read, on phones too. Hovering (where there's a mouse) brings it back. */
 .card--covered .card__word {
-  visibility: hidden;
+  opacity: 0.4;
+  transition: opacity 0.15s;
 }
 
-.card--covered:hover .card__word,
 .card--covered:focus-visible .card__word {
-  visibility: visible;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .card--covered:hover .card__word {
+    opacity: 1;
+  }
 }
 
 .card--revealed {
