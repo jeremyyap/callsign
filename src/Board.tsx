@@ -190,7 +190,14 @@ export default function Board() {
           {showStamp && (
             <button
               type="button"
-              className={`verdict__stamp verdict__stamp--${teamNames[outcome.team].toLowerCase()}`}
+              className={[
+                "verdict__stamp",
+                `verdict__stamp--${teamNames[outcome.team].toLowerCase()}`,
+                // A game restored after a refresh shows its stamp straight away.
+                Object.keys(flips).length > 0 && "verdict__stamp--after-flip",
+              ]
+                .filter(Boolean)
+                .join(" ")}
               onClick={() => setStampHiddenFor(code)}
             >
               <span className="verdict__title">{teamNames[outcome.team]} team wins</span>

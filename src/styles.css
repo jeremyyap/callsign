@@ -153,7 +153,12 @@ body::after {
   outline-offset: 5px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
   rotate: -6deg;
-  animation: stamp 0.35s cubic-bezier(0.3, 1.6, 0.6, 1) both;
+  animation: stamp 0.35s cubic-bezier(0.3, 1.6, 0.6, 1) var(--stamp-delay, 0s) both;
+}
+
+/* After the winning (or losing) pick, the stamp waits for that card to finish turning over. */
+.verdict__stamp--after-flip {
+  --stamp-delay: 0.5s; /* STAMP_AFTER_FLIP in sound.ts */
 }
 
 .verdict__stamp--red { --stamp: var(--red); }

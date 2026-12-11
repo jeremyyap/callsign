@@ -123,6 +123,9 @@ function handover(delay: number) {
 // The stamp drops in over 0.35s with a bounce (styles.css, .verdict__stamp) and hits the board
 // about 0.14s in: the thud goes there.
 const STAMP_LANDS = 0.14;
+// The game always ends on a pick, and the stamp waits for that card to land
+// (.verdict__stamp--after-flip in styles.css).
+const STAMP_AFTER_FLIP = 0.5;
 
 /** A rubber stamp coming down: a dull thump with a slap on top. */
 function stamp(at: number) {
@@ -158,7 +161,7 @@ function assassin() {
   rumble.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
   rumble.connect(out());
   burst(c, t, rumble, 2.2, "lowpass", 120);
-  stamp(STAMP_LANDS);
+  stamp(STAMP_AFTER_FLIP + STAMP_LANDS);
 }
 
 /** A team finding all its agents: two rising notes, then the stamp. */
@@ -173,7 +176,7 @@ function win() {
     lp.connect(envelope(c, t + at, 0.1, 1.4, 0.02));
     tone(c, t + at, lp, "sawtooth", f, 1.6);
   });
-  stamp(STAMP_LANDS);
+  stamp(STAMP_AFTER_FLIP + STAMP_LANDS);
 }
 
 export type Sound = "reveal" | "handover" | "handover-now" | "assassin" | "win";
