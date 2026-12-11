@@ -1,0 +1,298 @@
+/* ---------- Theme: film noir ---------- */
+:root {
+  --ink: #0b0b0d;
+  --ink-2: #16161a;
+  --paper: #ece5d3;
+  --paper-shade: #cdc4ad;
+  --smoke: #9a9384;
+  --red: #b3202a;
+  --blue: #2f629a;
+  --bystander: #a89a7c;
+  --assassin: #050506;
+
+  --font-display: "Bebas Neue", "Arial Narrow", sans-serif;
+  --font-type: "Special Elite", "Courier New", monospace;
+  --font-body: "Courier Prime", "Courier New", monospace;
+  /* Map codes mix 0/O/o and 1/l/I, so they need a font that tells them apart. */
+  --font-code: "IBM Plex Mono", ui-monospace, monospace;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--paper);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.4;
+  /* A single lamp over the table. */
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 35%, #2a2a30 0%, var(--ink-2) 45%, var(--ink) 100%) fixed;
+}
+
+/* Film grain over everything. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+#root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 3vh, 2rem);
+  padding: clamp(0.75rem, 3vh, 2rem) clamp(0.5rem, 2vw, 2rem);
+}
+
+:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+}
+
+/* ---------- Buttons ---------- */
+.button {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  padding: 0.6rem 1.1rem 0.5rem;
+  color: var(--paper);
+  background: transparent;
+  border: 2px solid var(--paper);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.button:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.button--accent {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+.button--accent:hover {
+  background: var(--paper);
+  border-color: var(--paper);
+}
+
+/* ---------- Board ---------- */
+.board {
+  /* 5 × 5 cards at 8:5 fill the width, unless that would be taller than the screen. */
+  --gap: clamp(0.35rem, 1.2vmin, 0.9rem);
+  width: min(100%, calc((100dvh - 9rem) * 1.55));
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--gap);
+}
+
+.card {
+  container-type: inline-size;
+  aspect-ratio: 8 / 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6%;
+  font: inherit;
+  color: var(--ink);
+  background: linear-gradient(170deg, var(--paper) 0%, var(--paper-shade) 100%);
+  border: 0;
+  border-radius: 3px;
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 10px 24px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, background-color 0.2s;
+}
+
+.card:not(.card--revealed):hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 4px 0 rgba(0, 0, 0, 0.35),
+    0 16px 30px rgba(0, 0, 0, 0.6);
+}
+
+.card__word {
+  font-family: var(--font-type);
+  font-size: 14cqi;
+  line-height: 1.05;
+  text-transform: uppercase;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* A guessed card is covered: its word is hidden until you hover over it. */
+.card--covered .card__word {
+  visibility: hidden;
+}
+
+.card--covered:hover .card__word,
+.card--covered:focus-visible .card__word {
+  visibility: visible;
+}
+
+.card--revealed {
+  cursor: default;
+  color: var(--paper);
+  background: var(--card-colour);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.agent-red { --card-colour: var(--red); }
+.agent-blue { --card-colour: var(--blue); }
+.agent-neutral { --card-colour: var(--bystander); color: var(--ink); }
+.agent-assassin {
+  --card-colour: var(--assassin);
+  box-shadow: inset 0 0 0 2px var(--red), 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Toolbar ---------- */
+.toolbar {
+  width: min(100%, calc((100dvh - 9rem) * 1.55));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.wordmark {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 2.4rem;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+.toolbar__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px), (max-height: 500px) {
+  .wordmark {
+    font-size: 1.6rem;
+  }
+
+  .toolbar__buttons {
+    gap: 0.5rem;
+  }
+
+  .button {
+    font-size: 1.05rem;
+    padding: 0.5rem 0.75rem 0.4rem;
+  }
+}
+
+/* ---------- Spymasters' dialog ---------- */
+.dossier {
+  width: min(92vw, 26rem);
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper);
+  border: 0;
+  border-radius: 3px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8);
+}
+
+.dossier::backdrop {
+  background: rgba(5, 5, 6, 0.8);
+}
+
+.dossier__body {
+  padding: 1.75rem 1.5rem 1.5rem;
+  text-align: center;
+}
+
+.dossier__body p {
+  margin: 0 0 0.75rem;
+}
+
+.dossier__stamp {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.15em;
+  color: var(--red);
+  border: 2px solid var(--red);
+  padding: 0.2rem 0.6rem 0.05rem;
+  transform: rotate(-4deg);
+}
+
+.dossier__title {
+  margin: 0.25rem 0 0.75rem;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 2.2rem;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+.qr {
+  width: min(60vw, 13rem);
+  aspect-ratio: 1;
+  margin: 0 auto 1rem;
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.page-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.map-code {
+  font-family: var(--font-code);
+  font-weight: 600;
+  font-size: 2rem;
+  letter-spacing: 0.15em;
+}
+
+.dossier .button {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.dossier .button:hover {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+
+  .card:not(.card--revealed):hover {
+    transform: none;
+  }
+}
