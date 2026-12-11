@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { endTurn, guess, newBoard, otherTeam, parseBoard, showAll, status, type BoardState } from "./boardState";
+import {
+  endTurn,
+  guess,
+  newBoard,
+  otherTeam,
+  parseBoard,
+  showAll,
+  status,
+  turnPassedBy,
+  type BoardState,
+} from "./boardState";
 import { Agent, startingTeam, type Team } from "./game";
 
 const cardsOf = (board: BoardState, agent: Agent) =>
@@ -42,6 +52,30 @@ describe("turns", () => {
     const board = newBoard();
     expect(endTurn(board).turn).toBe(otherTeam(board.turn));
     expect(endTurn(endTurn(board)).turn).toBe(board.turn);
+  });
+
+  it("say why they passed after a wrong guess, and only then", () => {
+    const board = newBoard();
+    expect(turnPassedBy(board, cardsOf(board, Agent.Neutral)[0])).toBe("bystander");
+    expect(turnPassedBy(board, cardsOf(board, otherTeam(board.turn))[0])).toBe("opponent");
+    expect(turnPassedBy(board, cardsOf(board, board.turn)[0])).toBeNull();
+    expect(turnPassedBy(board, cardsOf(board, Agent.Assassin)[0])).toBeNull();
+    const once = guess(board, 0);
+    expect(turnPassedBy(once, 0)).toBeNull(); // already revealed
+  });
+
+  it("don't count as passed when picking the other team's last agent ends the game", () => {
+    const board = newBoard();
+    const theirs = cardsOf(board, otherTeam(board.turn));
+    // Uncover all but one of the other team's agents, ending turns so it's our turn again.
+    let b = board;
+    for (const card of theirs.slice(1)) {
+      b = guess(b, card);
+      if (b.turn !== board.turn) b = endTurn(b);
+    }
+    expect(b.turn).toBe(board.turn);
+    expect(turnPassedBy(b, theirs[0])).toBeNull();
+    expect(status(guess(b, theirs[0])).outcome).toEqual({ kind: "win", team: otherTeam(board.turn) });
   });
 
   it("can't be ended once the game is over", () => {

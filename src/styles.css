@@ -169,6 +169,12 @@ body::after {
   color: var(--smoke);
 }
 
+@keyframes handover-fade {
+  0%, 10% { opacity: 0; }
+  18%, 84% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 @keyframes stamp {
   from {
     opacity: 0;
@@ -250,6 +256,163 @@ body::after {
   box-shadow: inset 0 0 0 2px var(--red), 0 4px 10px rgba(0, 0, 0, 0.5);
 }
 
+/* ---------- Handover: a title card when the turn passes (wrong guess or End turn) ----------
+   2.6s in all (HANDOVER_MS in TurnBanner.tsx). It waits 0.3s so the wrong card's colour
+   registers, then: the board darkens, a band slashes across, the team's name comes into
+   focus under a passing searchlight, the reason (if any) types itself out, and it all cuts away. */
+.handover {
+  --team: var(--blue);
+  --glow: rgba(47, 98, 154, 0.55);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none; /* the next team can start picking straight away */
+}
+
+.handover--red {
+  --team: var(--red);
+  --glow: rgba(179, 32, 42, 0.55);
+}
+
+/* The lights go down on the table. */
+.handover::before {
+  content: "";
+  position: absolute;
+  inset: -1.5rem;
+  border-radius: 2rem;
+  background: radial-gradient(ellipse at center, rgba(5, 5, 6, 0.5) 0%, rgba(5, 5, 6, 0.85) 75%);
+  filter: blur(18px); /* soft edges, so it reads as the light going down, not a box */
+  animation: handover-dim 2.6s ease both;
+}
+
+.handover__band {
+  position: relative;
+  width: calc(100% + 3rem);
+  padding: clamp(0.9rem, 2.5vmin, 1.6rem) 1rem clamp(0.8rem, 2vmin, 1.3rem);
+  text-align: center;
+  overflow: hidden;
+  /* Venetian-blind light over black. */
+  background:
+    repeating-linear-gradient(0deg, rgba(236, 229, 211, 0.035) 0 5px, transparent 5px 13px),
+    #050506;
+  border-block: 3px solid var(--team);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 0 60px var(--glow),
+    0 30px 80px rgba(0, 0, 0, 0.9);
+  rotate: var(--tilt, -3deg);
+  animation: handover-band 2.6s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+/* A searchlight passing over the band. */
+.handover__band::after {
+  content: "";
+  position: absolute;
+  inset: -50% auto -50% 0;
+  width: 30%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(236, 229, 211, 0.16) 45%,
+    rgba(236, 229, 211, 0.28) 50%,
+    rgba(236, 229, 211, 0.16) 55%,
+    transparent 100%
+  );
+  translate: -120% 0;
+  animation: handover-sweep 2.6s ease-in-out both;
+}
+
+.handover__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 12vmin, 8rem);
+  line-height: 1;
+  letter-spacing: 0.14em;
+  color: var(--paper);
+  text-shadow:
+    0 0 24px var(--glow),
+    0.04em 0.04em 0 var(--team);
+  animation: handover-focus 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.handover__note {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-type);
+  font-size: clamp(1rem, 2.8vmin, 1.6rem);
+  color: var(--paper-shade);
+}
+
+/* Typed out left to right. */
+.handover__type {
+  display: inline-block;
+  white-space: nowrap;
+  animation: handover-type 2.6s steps(40, end) both;
+}
+
+/* After End turn, skip the opening pause: start 0.3s into every part of the animation. */
+.handover--immediate::before,
+.handover--immediate .handover__band,
+.handover--immediate .handover__band::after,
+.handover--immediate .handover__title {
+  animation-delay: -0.3s;
+}
+
+/* Some handovers sweep in from the right instead, searchlight and all. */
+.handover--from-right .handover__band {
+  animation-name: handover-band-rtl;
+}
+
+.handover--from-right .handover__band::after {
+  animation-name: handover-sweep-rtl;
+}
+
+@keyframes handover-band-rtl {
+  0%, 11% { clip-path: inset(0 0 0 100%); }
+  22%, 84% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(0 100% 0 0); }
+}
+
+@keyframes handover-sweep-rtl {
+  0%, 26% { translate: 450% 0; }
+  58%, 100% { translate: -120% 0; }
+}
+
+@keyframes handover-dim {
+  0%, 10% { opacity: 0; }
+  20%, 82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes handover-band {
+  0%, 11% { clip-path: inset(0 100% 0 0); }
+  22%, 84% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(0 0 0 100%); }
+}
+
+@keyframes handover-sweep {
+  0%, 26% { translate: -120% 0; }
+  58%, 100% { translate: 450% 0; }
+}
+
+@keyframes handover-focus {
+  0%, 15% {
+    opacity: 0;
+    letter-spacing: 0.7em;
+    filter: blur(10px);
+  }
+  38%, 100% {
+    opacity: 1;
+    letter-spacing: 0.14em;
+    filter: blur(0);
+  }
+}
+
+@keyframes handover-type {
+  0%, 31% { clip-path: inset(0 100% 0 0); }
+  62%, 100% { clip-path: inset(0 0 0 0); }
+}
+
 /* ---------- Top bar: title and game buttons ---------- */
 .toolbar {
   width: var(--board-width);
@@ -323,6 +486,30 @@ body::after {
 .tally__team--turn {
   outline: 2px solid var(--paper);
   outline-offset: 3px;
+  /* Runs each time a team's turn starts. */
+  animation: tally-pulse 0.7s ease-out;
+}
+
+/* The turn label slides out from the team's count. */
+.tally__turn-text {
+  display: inline-block;
+  animation: tally-slide 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.tally__turn--red .tally__turn-text { --from: 0.75em; }
+.tally__turn--blue .tally__turn-text { --from: -0.75em; }
+
+@keyframes tally-pulse {
+  0% { scale: 1; box-shadow: 0 0 0 0 var(--card-colour); }
+  35% { scale: 1.12; }
+  100% { scale: 1; box-shadow: 0 0 0 14px transparent; }
+}
+
+@keyframes tally-slide {
+  from {
+    opacity: 0;
+    translate: var(--from) 0;
+  }
 }
 
 .tally__turn {
@@ -460,6 +647,17 @@ body::after {
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+
+  /* The handover still shows for as long, fading in and out instead of moving. */
+  .handover::before,
+  .handover__band {
+    animation: handover-fade 2.6s ease both !important;
+  }
+
+  .handover--immediate::before,
+  .handover--immediate .handover__band {
+    animation-delay: -0.3s !important;
   }
 
   .card:not(.card--revealed):hover {

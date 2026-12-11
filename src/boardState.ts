@@ -68,6 +68,19 @@ export function guess(board: BoardState, i: number): BoardState {
   };
 }
 
+/**
+ * Why picking card i would hand the turn to the other team: an innocent bystander or the
+ * other team's agent. Null if it wouldn't (own agent, the assassin, already revealed, or the
+ * game is over or would end with this pick).
+ */
+export type TurnPass = "bystander" | "opponent";
+
+export function turnPassedBy(board: BoardState, i: number): TurnPass | null {
+  const after = guess(board, i);
+  if (after === board || after.turn === board.turn || status(after).outcome) return null;
+  return board.map[i] === Agent.Neutral ? "bystander" : "opponent";
+}
+
 /** The operatives stop guessing and the other team takes over. Does nothing once the game is over. */
 export function endTurn(board: BoardState): BoardState {
   if (status(board).outcome) return board;

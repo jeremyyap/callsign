@@ -1,6 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import SpymasterDialog from "./components/SpymasterDialog";
-import { endTurn, guess, loadBoard, newBoard, otherTeam, saveBoard, showAll, status } from "./boardState";
+import TurnBanner, { handoverReason, randomLook, type Handover } from "./components/TurnBanner";
+import {
+  endTurn,
+  guess,
+  loadBoard,
+  newBoard,
+  otherTeam,
+  saveBoard,
+  showAll,
+  status,
+  turnPassedBy,
+} from "./boardState";
 import { Agent, type Team } from "./game";
 import { encodeMap } from "./mapCode";
 
@@ -30,7 +41,8 @@ export default function Board() {
   const turnName = teamNames[board.turn];
   const turnLabel = (team: Team) => (
     <span className={`tally__turn tally__turn--${teamNames[team].toLowerCase()}`} aria-hidden="true">
-      {!outcome && board.turn === team && `${teamNames[team]}'s turn`}
+      {/* Mounted afresh each time the turn arrives, so it slides in. */}
+      {!outcome && board.turn === team && <span className="tally__turn-text">{teamNames[team]}'s turn</span>}
     </span>
   );
   const teamCount = (team: Team) => (
@@ -44,8 +56,34 @@ export default function Board() {
 
   useEffect(() => saveBoard(board), [board]);
 
+  // The banner for the latest wrong guess that handed the turn over. Not saved: a refresh
+  // shouldn't replay it.
+  const [handover, setHandover] = useState<Handover | null>(null);
+  const clearHandover = useCallback(() => setHandover(null), []);
+
+  const pick = (i: number) => {
+    const next = guess(board, i);
+    if (next === board) return;
+    const reason = turnPassedBy(board, i);
+    setBoard(next);
+    // A new pick cuts any banner short; a wrong one starts a new banner.
+    setHandover(reason && { id: Date.now(), from: board.turn, to: next.turn, reason, ...randomLook() });
+  };
+
+  const passTurn = () => {
+    const next = endTurn(board);
+    if (next === board) return;
+    setBoard(next);
+    setHandover({ id: Date.now(), from: board.turn, to: next.turn, reason: "ended", ...randomLook() });
+  };
+
+  const change = (update: (b: typeof board) => typeof board) => {
+    setBoard(update);
+    setHandover(null);
+  };
+
   const startNewGame = () => {
-    setBoard(newBoard());
+    change(newBoard);
     setDialogOpen(true);
   };
 
@@ -57,7 +95,7 @@ export default function Board() {
           <button type="button" className="button button--accent" onClick={() => setDialogOpen(true)}>
             Spymasters
           </button>
-          <button type="button" className="button" onClick={() => setBoard(showAll)}>
+          <button type="button" className="button" onClick={() => change(showAll)}>
             Show all
           </button>
           <button type="button" className="button" onClick={startNewGame}>
@@ -79,7 +117,7 @@ export default function Board() {
               key={`${code}-${i}`}
               type="button"
               className={classes.join(" ")}
-              onClick={() => setBoard((b) => guess(b, i))}
+              onClick={() => pick(i)}
               aria-label={revealed ? `${word}: ${agentNames[agent]}` : word}
             >
               <span className="card__face">
@@ -102,6 +140,8 @@ export default function Board() {
             </p>
           )}
         </div>
+
+        {handover && <TurnBanner key={handover.id} handover={handover} onDone={clearHandover} />}
       </main>
 
       <footer className={outcome ? "tally tally--over" : "tally"}>
@@ -112,7 +152,7 @@ export default function Board() {
         {outcome ? (
           <span />
         ) : (
-          <button type="button" className="button button--small" onClick={() => setBoard(endTurn)}>
+          <button type="button" className="button button--small" onClick={passTurn}>
             End turn
           </button>
         )}
@@ -122,7 +162,7 @@ export default function Board() {
         </div>
         {/* Announced when the turn passes, e.g. after a wrong guess. */}
         <span className="visually-hidden" role="status">
-          {!outcome && `${turnName}'s turn`}
+          {!outcome && [handover && handoverReason(handover), `${turnName}'s turn`].filter(Boolean).join(". ")}
         </span>
       </footer>
 
