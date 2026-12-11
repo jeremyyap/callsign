@@ -1,0 +1,212 @@
+import { expect, test, type Page } from "@playwright/test";
+import { decodeMap } from "../src/mapCode";
+
+// Plays the board in a real browser. Each test gets a fresh browser profile, so a fresh game.
+// The tests read the saved game to know where the agents are, like a spymaster would.
+
+const NEUTRAL = 0;
+const RED = 1;
+const BLUE = 2;
+const ASSASSIN = 3;
+type Agent = typeof NEUTRAL | typeof RED | typeof BLUE | typeof ASSASSIN;
+type Team = typeof RED | typeof BLUE;
+
+type Saved = { words: string[]; map: Agent[]; revealed: boolean[]; covered: boolean[]; turn: Team };
+
+const teamName = (team: Team) => (team === RED ? "Red" : "Blue");
+const other = (team: Team): Team => (team === RED ? BLUE : RED);
+
+const saved = (page: Page): Promise<Saved> =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("codenames:board:v1")!));
+
+/** The first card not yet revealed that hides this kind of agent. */
+async function cardFor(page: Page, agent: Agent) {
+  const game = await saved(page);
+  const i = game.map.findIndex((a, j) => a === agent && !game.revealed[j]);
+  return { i, word: game.words[i], card: page.locator(".card").nth(i) };
+}
+
+const turnLabel = (page: Page) => page.locator(".tally__turn-text");
+const count = (page: Page, team: Team) => page.locator(`.tally__team.agent-${teamName(team).toLowerCase()} .tally__count`);
+
+async function startGame(page: Page) {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Close" }).click();
+  return saved(page);
+}
+
+test("a new game deals 25 cards and shows the spymasters their map", async ({ page }) => {
+  await page.goto("./");
+  const dialog = page.getByRole("dialog", { name: "Spymasters' map" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(".map-code")).toHaveText(/^[0-9A-Z]{5}-[0-9A-Z]{5}$/);
+  await expect(dialog.getByRole("img", { name: /QR code/ })).toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).click();
+
+  const game = await saved(page);
+  await expect(page.locator(".card")).toHaveCount(25);
+  // The starting team has 9 agents to find, the other team 8.
+  await expect(count(page, game.turn)).toHaveText("9");
+  await expect(count(page, other(game.turn))).toHaveText("8");
+  await expect(turnLabel(page)).toHaveText(`${teamName(game.turn)}'s turn`);
+});
+
+test("finding your own agent keeps the turn", async ({ page }) => {
+  const game = await startGame(page);
+  const { word, card } = await cardFor(page, game.turn);
+  await card.click();
+
+  await expect(card).toHaveAccessibleName(`${word}: ${teamName(game.turn).toLowerCase()} agent`);
+  await expect(card.locator(".card__symbol")).toBeVisible();
+  await expect(count(page, game.turn)).toHaveText("8");
+  await expect(turnLabel(page)).toHaveText(`${teamName(game.turn)}'s turn`);
+  await expect(page.locator(".handover")).toHaveCount(0);
+});
+
+test("contacting a bystander passes the turn, with a banner saying why", async ({ page }) => {
+  const game = await startGame(page);
+  const next = teamName(other(game.turn));
+  await (await cardFor(page, NEUTRAL)).card.click();
+
+  await expect(page.locator(".handover__title")).toHaveText(`${next}'s turn`);
+  await expect(page.locator(".handover__type")).toHaveText(
+    `${teamName(game.turn)} team contacted an innocent bystander`,
+  );
+  await expect(turnLabel(page)).toHaveText(`${next}'s turn`);
+  // The banner clears itself after a couple of seconds.
+  await expect(page.locator(".handover")).toHaveCount(0, { timeout: 5000 });
+});
+
+test("contacting the other team's agent passes the turn", async ({ page }) => {
+  const game = await startGame(page);
+  const next = other(game.turn);
+  await (await cardFor(page, next)).card.click();
+
+  await expect(page.locator(".handover__type")).toHaveText(
+    `${teamName(game.turn)} team contacted a ${teamName(next).toLowerCase()} agent`,
+  );
+  await expect(count(page, next)).toHaveText("7");
+  await expect(turnLabel(page)).toHaveText(`${teamName(next)}'s turn`);
+});
+
+test("End turn passes the turn, with a banner but no reason", async ({ page }) => {
+  const game = await startGame(page);
+  await page.getByRole("button", { name: "End turn" }).click();
+
+  await expect(page.locator(".handover__title")).toHaveText(`${teamName(other(game.turn))}'s turn`);
+  await expect(page.locator(".handover__note")).toHaveCount(0);
+  await expect(turnLabel(page)).toHaveText(`${teamName(other(game.turn))}'s turn`);
+});
+
+test("contacting the assassin loses the game", async ({ page }) => {
+  const game = await startGame(page);
+  await (await cardFor(page, ASSASSIN)).card.click();
+
+  const stamp = page.locator(".verdict__stamp");
+  await expect(stamp).toContainText(`${teamName(other(game.turn))} team wins`);
+  await expect(stamp).toContainText(`${teamName(game.turn)} team contacted the assassin`);
+  await expect(page.getByRole("button", { name: "End turn" })).toHaveCount(0);
+
+  // The game is over: picking another card does nothing.
+  const { card } = await cardFor(page, NEUTRAL);
+  await card.click({ force: true });
+  await expect(card).not.toHaveClass(/card--revealed/);
+
+  // Clicking the stamp hides it, to look over the board.
+  await stamp.click();
+  await expect(stamp).toHaveCount(0);
+});
+
+test("finding all your agents wins the game", async ({ page }) => {
+  const game = await startGame(page);
+  const ours = game.map.flatMap((a, i) => (a === game.turn ? [i] : []));
+  for (const i of ours) await page.locator(".card").nth(i).click();
+
+  const name = teamName(game.turn);
+  await expect(page.locator(".verdict__stamp")).toContainText(`${name} team wins`);
+  await expect(page.locator(".verdict__stamp")).toContainText(`All ${name.toLowerCase()} agents found`);
+});
+
+test("the game survives a refresh", async ({ page }) => {
+  const game = await startGame(page);
+  const { word, card } = await cardFor(page, NEUTRAL);
+  await card.click();
+  await page.reload();
+
+  // No map dialog this time: it's the same game, not a new one.
+  await expect(page.getByRole("dialog", { name: "Spymasters' map" })).toBeHidden();
+  await expect(page.getByRole("button", { name: `${word}: innocent bystander` })).toBeVisible();
+  await expect(turnLabel(page)).toHaveText(`${teamName(other(game.turn))}'s turn`);
+  expect((await saved(page)).words).toEqual(game.words);
+});
+
+test("New game asks first once a card has been picked", async ({ page }) => {
+  const first = await startGame(page);
+  const newGame = page.getByRole("button", { name: "New game" });
+  const confirm = page.getByRole("dialog", { name: "Start a new game?" });
+
+  // Nothing picked yet: no need to ask.
+  await newGame.click();
+  await expect(confirm).toBeHidden();
+  await page.getByRole("button", { name: "Close" }).click();
+  const second = await saved(page);
+  expect(second.words).not.toEqual(first.words);
+
+  await (await cardFor(page, second.turn)).card.click();
+  await newGame.click();
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "Keep playing" }).click();
+  expect((await saved(page)).words).toEqual(second.words);
+
+  await newGame.click();
+  await confirm.getByRole("button", { name: "New game" }).click();
+  expect((await saved(page)).words).not.toEqual(second.words);
+});
+
+test("Show all reveals every card, after asking", async ({ page }) => {
+  await startGame(page);
+  await page.getByRole("button", { name: "Show all" }).click();
+  const confirm = page.getByRole("dialog", { name: "Reveal every card?" });
+  await confirm.getByRole("button", { name: "Show all" }).click();
+  await expect(page.locator(".card--revealed")).toHaveCount(25);
+});
+
+test("the Sound button remembers its setting", async ({ page }) => {
+  await startGame(page);
+  const sound = page.getByRole("button", { name: /^Sound/ });
+  await expect(sound).toHaveText("Sound off");
+  await sound.click();
+  await expect(sound).toHaveText("Sound on");
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^Sound/ })).toHaveText("Sound on");
+});
+
+test("the spymasters' page shows the board's map", async ({ page }) => {
+  await page.goto("./");
+  const code = await page.locator(".map-code").textContent();
+  const game = await saved(page);
+
+  await page.goto(`spymaster.html?${code}`);
+  await expect(page.getByRole("img", { name: new RegExp(`^${teamName(game.turn)} team starts`) })).toBeVisible();
+  const kinds = ["agent-neutral", "agent-red", "agent-blue", "agent-assassin"];
+  const cells = page.locator(".keycard__cell");
+  for (const [i, agent] of game.map.entries()) {
+    await expect(cells.nth(i)).toHaveClass(new RegExp(kinds[agent]));
+  }
+});
+
+test("the spymasters' page turns away a mistyped code", async ({ page }) => {
+  await page.goto("./");
+  const code = (await page.locator(".map-code").textContent())!;
+  // Change the last character. About 1 typo in 2,800 still decodes, so pick one that doesn't.
+  const typo = [..."0123456789ABCDEFGHJKMNPQRSTVWXYZ"]
+    .map((c) => code.slice(0, -1) + c)
+    .find((t) => t !== code && !decodeMap(t))!;
+
+  await page.goto("spymaster.html");
+  await page.getByLabel("Map code").fill(typo);
+  await page.getByRole("button", { name: "Show map" }).click();
+  await expect(page.getByRole("alert")).toContainText("That map code doesn't work");
+  await expect(page.locator(".keycard__cell .card__ink")).toHaveCount(0);
+});

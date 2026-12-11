@@ -21,10 +21,22 @@ Needs Node 26, the version in `.node-version`, which nodenv and the deploy workf
 ```bash
 npm install
 npm run dev       # dev server at http://localhost:5173/codenames/
-npm test          # map-code tests
+npm test          # unit tests: game rules, map codes, board state
+npm run test:e2e  # browser tests: plays the app in headless Chromium
 npm run build     # production build in dist/
 npm run preview   # serve the production build
 ```
+
+The browser tests (`e2e/`, with Playwright) run on your machine only, not in the deploy
+workflow, to save GitHub Actions minutes. They start their own dev server on port 5190. Before
+the first run, download Playwright's Chromium:
+
+```bash
+npx playwright install chromium
+```
+
+On Ubuntu, Chromium also needs a system library or two; `sudo npx playwright install-deps chromium`
+installs them (here it was only `libasound2`).
 
 ## How it works
 
