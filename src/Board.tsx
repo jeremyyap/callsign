@@ -62,7 +62,9 @@ export default function Board() {
               onClick={() => guess(i)}
               aria-label={revealed[i] ? `${word}: ${agentNames[agent]}` : word}
             >
-              <span className="card__word">{word}</span>
+              <span className="card__face">
+                <span className="card__word">{word}</span>
+              </span>
             </button>
           );
         })}

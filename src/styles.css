@@ -102,12 +102,11 @@ body::after {
   --gap: clamp(0.35rem, 1.2vmin, 0.9rem);
   width: min(100%, calc((100dvh - 9rem) * 1.55));
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--gap);
 }
 
 .card {
-  container-type: inline-size;
   aspect-ratio: 8 / 5;
   display: flex;
   align-items: center;
@@ -132,7 +131,15 @@ body::after {
     0 16px 30px rgba(0, 0, 0, 0.6);
 }
 
+/* The word is sized to the card. Firefox ignores container-type on a <button>,
+   so the container is this inner element instead. */
+.card__face {
+  container-type: inline-size;
+  width: 100%;
+}
+
 .card__word {
+  display: block;
   font-family: var(--font-type);
   font-size: 14cqi;
   line-height: 1.05;
