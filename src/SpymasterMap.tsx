@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Agent, BOARD_SIZE, CODE_LENGTH, decodeMap, startingTeam } from "./game";
+import { Agent, BOARD_SIZE, startingTeam } from "./game";
+import { CODE_LENGTH, decodeMap } from "./mapCode";
 
 const cellClass: Record<Agent, string> = {
   [Agent.Neutral]: "agent-neutral",

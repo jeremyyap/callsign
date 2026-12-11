@@ -1,18 +1,12 @@
 import { words as wordList } from "./words";
 
-/** What is under each of the 25 cards. The numbers are what map codes encode. */
+/** What is under each of the 25 cards. */
 export const Agent = { Neutral: 0, Red: 1, Blue: 2, Assassin: 3 } as const;
 export type Agent = (typeof Agent)[keyof typeof Agent];
 
 export type Team = typeof Agent.Red | typeof Agent.Blue;
 
 export const BOARD_SIZE = 25;
-export const CODE_LENGTH = 9;
-
-// A shuffled base64 alphabet, so the map can't easily be read off the code.
-// Changing it breaks every existing map code and QR code.
-const CODE_CHARS = "DsAnm2hc6MQIELCvt5paX7OoHFeySNWqi04lURzZb8VkjfK9u_G-YJ1rgBxw3TdP";
-
 function randInt(max: number): number {
   return Math.floor(Math.random() * max);
 }
@@ -50,44 +44,15 @@ export function startingTeam(map: readonly Agent[]): Team {
   return red > blue ? Agent.Red : Agent.Blue;
 }
 
-/**
- * Packs a map into a 9-character code.
- *
- * The first character holds a rotation (1–14) and the card at that position;
- * each of the other 8 holds the next 3 cards, 2 bits each, wrapping around.
- * `rotation` is random unless given (for tests).
- */
-export function encodeMap(map: readonly Agent[], rotation = randInt(14) + 1): string {
-  let code = "";
-  let acc = rotation;
-  for (let i = 0; i < BOARD_SIZE; i++) {
-    acc = (acc << 2) + map[(i + rotation) % BOARD_SIZE];
-    if (i % 3 === 0) {
-      code += CODE_CHARS.charAt(acc);
-      acc = 0;
-    }
-  }
-  return code;
-}
-
-/** Whether a code has the right length and characters. */
-export function isValidCode(code: string): boolean {
-  return code.length === CODE_LENGTH && [...code].every((c) => CODE_CHARS.includes(c));
-}
-
-/** Unpacks a map code, or returns null if the code isn't valid. */
-export function decodeMap(code: string): Agent[] | null {
-  if (!isValidCode(code)) return null;
-
-  const values = [...code].map((c) => CODE_CHARS.indexOf(c));
-  const rotation = values[0] >> 2;
-  const map = Array<Agent>(BOARD_SIZE).fill(Agent.Neutral);
-
-  map[rotation % BOARD_SIZE] = (values[0] & 3) as Agent;
-  for (let i = 1; i < CODE_LENGTH; i++) {
-    for (let j = 0; j < 3; j++) {
-      map[(i * 3 + j - 2 + rotation) % BOARD_SIZE] = ((values[i] >> (4 - j * 2)) & 3) as Agent;
-    }
-  }
-  return map;
+/** Whether a map follows the rules: 1 assassin, 7 bystanders, and 9 agents for one team and 8 for the other. */
+export function isValidMap(map: readonly Agent[]): boolean {
+  const count = (agent: Agent) => map.filter((a) => a === agent).length;
+  const teams = [count(Agent.Red), count(Agent.Blue)].sort((a, b) => a - b);
+  return (
+    map.length === BOARD_SIZE &&
+    count(Agent.Assassin) === 1 &&
+    count(Agent.Neutral) === 7 &&
+    teams[0] === 8 &&
+    teams[1] === 9
+  );
 }

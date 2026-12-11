@@ -1,6 +1,7 @@
 import { useState } from "react";
 import SpymasterDialog from "./components/SpymasterDialog";
-import { Agent, encodeMap, randomMap, randomWords } from "./game";
+import { Agent, randomMap, randomWords } from "./game";
+import { encodeMap } from "./mapCode";
 
 type Game = { words: string[]; map: Agent[]; code: string };
 
