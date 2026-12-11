@@ -925,33 +925,49 @@ body::after {
   gap: 0.4rem;
 }
 
+/* An empty slot until a map is shown. */
 .keycard__cell {
+  position: relative;
   aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--card-colour, transparent);
   border: 1px solid #3a3a42;
   border-radius: 3px;
 }
 
-.keycard__cell.agent-neutral,
-.keycard__cell.agent-red,
-.keycard__cell.agent-blue {
+/* With a map, each slot is a little square of aged paper with its colour stamped on, and the
+   board's symbol for that kind of card, drawn stronger here, where it's the main thing to read. */
+.keycard__cell:has(.card__ink) {
   border-color: transparent;
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgb(95 70 35 / 0.22) 100%),
+    var(--grain) 0 0 / 200px 200px,
+    linear-gradient(170deg, color-mix(in oklab, var(--paper), #c2a46e 12%), color-mix(in oklab, var(--paper-shade), #a88a58 12%));
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.5);
 }
 
-.keycard__cell.agent-assassin {
-  border: 2px solid var(--red);
-  box-shadow: inset 0 0 0 2px var(--red), 0 4px 10px rgba(0, 0, 0, 0.5);
+.keycard__cell .card__ink {
+  inset: 3px;
 }
 
-/* An ✕ so the assassin doesn't rely on colour alone. */
-.keycard__cell.agent-assassin::after {
-  content: "✕";
-  color: var(--red);
-  font-size: 1.4rem;
-  line-height: 1;
+.keycard__cell.agent-assassin .card__ink {
+  inset: 3px;
+}
+
+.keycard__cell .card__symbol {
+  height: 66%;
+  opacity: 0.5;
+}
+
+.keycard__cell.agent-red .card__symbol {
+  height: 44%;
+}
+
+.keycard__cell.agent-neutral .card__symbol {
+  opacity: 0.45;
+}
+
+.keycard__cell.agent-assassin .card__symbol {
+  height: 80%;
+  opacity: 0.85;
 }
 
 .code-form {

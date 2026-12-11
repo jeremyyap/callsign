@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Agent, BOARD_SIZE, startingTeam } from "./game";
 import { CODE_LENGTH, decodeMap } from "./mapCode";
+import CardSymbol, { InkFilter } from "./components/CardSymbol";
 
 const cellClass: Record<Agent, string> = {
   [Agent.Neutral]: "agent-neutral",
@@ -66,7 +67,16 @@ export default function SpymasterMap() {
           }
         >
           {Array.from({ length: BOARD_SIZE }, (_, i) => (
-            <span key={i} className={`keycard__cell ${map ? cellClass[map[i]] : ""}`} />
+            <span key={i} className={`keycard__cell ${map ? cellClass[map[i]] : ""}`}>
+              {/* Stamped like the board's revealed cards, with the same symbols, so the colours
+                  don't have to be told apart by colour alone. */}
+              {map && (
+                <>
+                  <span className="card__ink" />
+                  <CardSymbol agent={map[i]} />
+                </>
+              )}
+            </span>
           ))}
         </div>
       </div>
@@ -100,6 +110,7 @@ export default function SpymasterMap() {
           </p>
         )}
       </form>
+      <InkFilter />
     </main>
   );
 }
