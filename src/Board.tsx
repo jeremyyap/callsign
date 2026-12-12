@@ -5,7 +5,7 @@ import CardSymbol, { InkFilter } from "./components/CardSymbol";
 import ConfirmDialog from "./components/ConfirmDialog";
 import RulesDialog from "./components/RulesDialog";
 import TurnTimer, { loadTimerOn, saveTimerOn } from "./components/TurnTimer";
-import ToolbarIcon from "./components/ToolbarIcon";
+import OptionsMenu from "./components/OptionsMenu";
 import SpymasterDialog from "./components/SpymasterDialog";
 import TurnBanner, { handoverReason, randomLook, type Handover } from "./components/TurnBanner";
 import {
@@ -83,15 +83,14 @@ export default function Board() {
   const [flips, setFlips] = useState<Record<number, number>>({});
 
   const [timerOn, setTimerOn] = useState(loadTimerOn);
-  const toggleTimer = () => {
-    setTimerOn(!timerOn);
-    saveTimerOn(!timerOn);
+  const setTimer = (on: boolean) => {
+    setTimerOn(on);
+    saveTimerOn(on);
   };
 
   const [soundOn, setSoundOn] = useState(loadSoundOn);
   const sound = (s: Sound) => soundOn && play(s);
-  const toggleSound = () => {
-    const on = !soundOn;
+  const setSound = (on: boolean) => {
     setSoundOn(on);
     saveSoundOn(on);
     if (on) play("reveal"); // a sample, so you know it's working
@@ -174,27 +173,6 @@ export default function Board() {
           </button>
           <button
             type="button"
-            className={soundOn ? "button button--sound" : "button button--sound button--off"}
-            aria-pressed={soundOn}
-            onClick={toggleSound}
-            aria-label="Sound"
-          >
-            <span className="button__long">Sound {soundOn ? "on" : "off"}</span>
-            <ToolbarIcon kind="sound" off={!soundOn} />
-          </button>
-          <button
-            type="button"
-            className={timerOn ? "button" : "button button--off"}
-            aria-pressed={timerOn}
-            onClick={toggleTimer}
-            aria-label="Timer"
-            title="Show how long the current turn has taken"
-          >
-            <span className="button__long">Timer {timerOn ? "on" : "off"}</span>
-            <ToolbarIcon kind="timer" off={!timerOn} />
-          </button>
-          <button
-            type="button"
             className="button"
             onClick={askShowAll}
             disabled={allShown}
@@ -205,11 +183,14 @@ export default function Board() {
           <button type="button" className="button" onClick={askNewGame}>
             New game
           </button>
-          {/* On a phone, "?" so the toolbar still fits on one line. */}
-          <button type="button" className="button" aria-label="Rules" onClick={() => setRulesOpen(true)}>
-            <span className="button__long">Rules</span>
-            <span className="button__short" aria-hidden="true">?</span>
-          </button>
+          {/* Settings you set once, and the rules, tucked away to keep the toolbar short. */}
+          <OptionsMenu
+            soundOn={soundOn}
+            onSound={setSound}
+            timerOn={timerOn}
+            onTimer={setTimer}
+            onRules={() => setRulesOpen(true)}
+          />
         </div>
       </header>
 

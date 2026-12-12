@@ -210,9 +210,11 @@ test("Show all reveals every card, after asking, then can't be used again", asyn
   await expect(showAll).toBeDisabled();
 });
 
-test("Rules opens the instructions at the top, and Close shuts them", async ({ page }) => {
+test("How to play, in the options menu, opens the rules at the top", async ({ page }) => {
   await startGame(page);
-  await page.getByRole("button", { name: "Rules" }).click();
+  await page.getByRole("button", { name: "Options" }).click();
+  await page.getByRole("button", { name: "How to play" }).click();
+  await expect(page.getByRole("group", { name: "Options" })).toHaveCount(0); // the menu closes
   const rules = page.getByRole("dialog", { name: "How to play" });
   await expect(rules).toBeVisible();
   await expect(rules.getByRole("heading", { name: "How to play" })).toBeFocused();
@@ -249,10 +251,12 @@ test("the timer shows the time taken this turn, in place of whose turn it is", a
   const label = page.locator(".tally__turn-text");
   await expect(label).toHaveText(`${teamName(game.turn)}'s turn`);
 
-  const timer = page.getByRole("button", { name: "Timer" });
-  await expect(timer).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Options" }).click();
+  const timer = page.getByRole("switch", { name: "Turn timers" });
+  await expect(timer).toHaveAttribute("aria-checked", "false");
   await timer.click();
-  await expect(timer).toHaveAttribute("aria-pressed", "true");
+  await expect(timer).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
   await page.clock.runFor(75_000);
   await expect(label).toHaveText(/^1:1[56]$/);
   // It's on the side of the team whose turn it is.
@@ -270,15 +274,31 @@ test("the timer shows the time taken this turn, in place of whose turn it is", a
   await expect(page.locator(".tally__turn-text")).toHaveText(/^0:(09|10)$/);
 });
 
-test("the Sound button remembers its setting", async ({ page }) => {
+test("the options menu: Sound remembers its setting, and the menu closes when you're done", async ({ page }) => {
   await startGame(page);
-  const sound = page.getByRole("button", { name: /^Sound/ });
-  await expect(sound).toHaveText("Sound off");
+  const menu = page.getByRole("button", { name: "Options" });
+  const panel = page.getByRole("group", { name: "Options" });
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+
+  const sound = page.getByRole("switch", { name: "Sound" });
+  await expect(sound).toHaveAttribute("aria-checked", "false");
   await sound.click();
-  await expect(sound).toHaveText("Sound on");
-  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await expect(sound).toHaveAttribute("aria-checked", "true");
+  await expect(panel).toBeVisible(); // stays open while you change settings
+
+  // Escape closes it and puts you back on the button; so does a click elsewhere.
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await page.locator(".tally").click();
+  await expect(panel).toHaveCount(0);
+
   await page.reload();
-  await expect(page.getByRole("button", { name: /^Sound/ })).toHaveText("Sound on");
+  await page.getByRole("button", { name: "Options" }).click();
+  await expect(page.getByRole("switch", { name: "Sound" })).toHaveAttribute("aria-checked", "true");
 });
 
 test("the spymasters' page shows the board's map", async ({ page }) => {
