@@ -48,10 +48,10 @@ const shapes: Record<Agent, { viewBox: string; art: React.ReactNode }> = {
   },
 };
 
-export default function CardSymbol({ agent }: { agent: Agent }) {
+export default function CardSymbol({ agent, className = "card__symbol" }: { agent: Agent; className?: string }) {
   const { viewBox, art } = shapes[agent];
   return (
-    <svg className="card__symbol" viewBox={viewBox} aria-hidden="true" focusable="false">
+    <svg className={className} viewBox={viewBox} aria-hidden="true" focusable="false">
       {art}
     </svg>
   );

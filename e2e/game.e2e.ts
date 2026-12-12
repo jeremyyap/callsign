@@ -35,6 +35,15 @@ async function startGame(page: Page) {
   return saved(page);
 }
 
+test("each team's tally shows its symbol and agents left", async ({ page }) => {
+  const game = await startGame(page);
+  for (const team of [RED, BLUE] as const) {
+    const tally = page.locator(`.tally__team.agent-${teamName(team).toLowerCase()}`);
+    await expect(tally.locator(".tally__symbol")).toBeVisible();
+    await expect(tally).toHaveText(`${teamName(team)} team: ${team === game.turn ? 9 : 8} agents left`);
+  }
+});
+
 test("a new game deals 25 cards and shows the spymasters their map", async ({ page }) => {
   await page.goto("./");
   const dialog = page.getByRole("dialog", { name: "Spymasters' map" });
@@ -112,7 +121,8 @@ test("contacting the assassin loses the game", async ({ page }) => {
   const stamp = page.locator(".verdict__stamp");
   await expect(stamp).toContainText(`${teamName(other(game.turn))} team wins`);
   await expect(stamp).toContainText(`${teamName(game.turn)} team contacted the assassin`);
-  await expect(page.getByRole("button", { name: "End turn" })).toHaveCount(0);
+  // End turn stays, but can't be used.
+  await expect(page.getByRole("button", { name: "End turn" })).toBeDisabled();
 
   // The game is over: picking another card does nothing.
   const { card } = await cardFor(page, NEUTRAL);
@@ -190,12 +200,14 @@ test("New game asks first once a card has been picked", async ({ page }) => {
   expect((await saved(page)).words).not.toEqual(second.words);
 });
 
-test("Show all reveals every card, after asking", async ({ page }) => {
+test("Show all reveals every card, after asking, then can't be used again", async ({ page }) => {
   await startGame(page);
-  await page.getByRole("button", { name: "Show all" }).click();
+  const showAll = page.locator(".toolbar").getByRole("button", { name: "Show all" });
+  await showAll.click();
   const confirm = page.getByRole("dialog", { name: "Reveal every card?" });
   await confirm.getByRole("button", { name: "Show all" }).click();
   await expect(page.locator(".card--revealed")).toHaveCount(25);
+  await expect(showAll).toBeDisabled();
 });
 
 test("Rules opens the instructions at the top, and Close shuts them", async ({ page }) => {

@@ -667,6 +667,25 @@ body::after {
   font-size: 1.6rem;
 }
 
+.tally__symbol {
+  align-self: center;
+  height: 1.35rem;
+  width: auto;
+  aspect-ratio: 1;
+  color: var(--paper);
+}
+
+.tally__team.agent-red .tally__symbol {
+  aspect-ratio: 2;
+  height: 1.2rem;
+}
+
+/* Red's count is on the left, away from the middle, so its symbol comes last; blue's is the
+   mirror image, symbol first. */
+.tally__team.agent-blue {
+  flex-direction: row-reverse;
+}
+
 .tally--over .tally__team,
 .tally__team--turn {
   opacity: 1;

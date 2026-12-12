@@ -51,9 +51,12 @@ export default function Board() {
       {!outcome && board.turn === team && <span className="tally__turn-text">{teamNames[team]}'s turn</span>}
     </span>
   );
+  // The team's symbol sits towards the middle of the page, its count towards the edge.
   const teamCount = (team: Team) => (
     <span className={`tally__team ${agentClass[team]} ${!outcome && team === board.turn ? "tally__team--turn" : ""}`}>
-      {teamNames[team]} <span className="tally__count">{left[team]}</span>
+      <span className="visually-hidden">{teamNames[team]} team: </span>
+      <span className="tally__count">{left[team]}</span>
+      <CardSymbol agent={team} className="tally__symbol" />
       <span className="visually-hidden"> agents left</span>
     </span>
   );
@@ -140,6 +143,7 @@ export default function Board() {
     if (soundOn) playFlips(Object.values(delays));
     change(showAll);
   };
+  const allShown = board.revealed.every(Boolean);
   const askShowAll = () => (outcome ? revealAll() : setConfirming("show"));
   const confirm = () => {
     if (confirming === "new") startNewGame();
@@ -163,7 +167,13 @@ export default function Board() {
           >
             Sound {soundOn ? "on" : "off"}
           </button>
-          <button type="button" className="button" onClick={askShowAll}>
+          <button
+            type="button"
+            className="button"
+            onClick={askShowAll}
+            disabled={allShown}
+            title={allShown ? "Every card is showing" : undefined}
+          >
             Show all
           </button>
           <button type="button" className="button" onClick={askNewGame}>
@@ -244,20 +254,16 @@ export default function Board() {
           {turnLabel(Agent.Red)}
           {teamCount(Agent.Red)}
         </div>
-        {outcome ? (
-          <span />
-        ) : (
-          // The rules: a team must make at least one guess before it can end its turn.
-          <button
-            type="button"
-            className="button button--small"
-            onClick={passTurn}
-            disabled={!canEndTurn(board)}
-            title={canEndTurn(board) ? undefined : "Make at least one guess first"}
-          >
-            End turn
-          </button>
-        )}
+        {/* The rules: a team must make at least one guess before it can end its turn. */}
+        <button
+          type="button"
+          className="button button--small"
+          onClick={passTurn}
+          disabled={!canEndTurn(board)}
+          title={outcome ? "The game is over" : canEndTurn(board) ? undefined : "Make at least one guess first"}
+        >
+          End turn
+        </button>
         <div className="tally__side tally__side--blue">
           {teamCount(Agent.Blue)}
           {turnLabel(Agent.Blue)}
