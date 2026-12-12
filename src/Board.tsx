@@ -53,7 +53,7 @@ export default function Board() {
           time taken so far this turn stands in for the words. */}
       {!outcome && board.turn === team && (
         <span className="tally__turn-text">
-          {timerOn ? <TurnTimer since={board.turnStarted} /> : `${teamNames[team]}'s turn`}
+          {timerOn ? <TurnTimer since={board.timerStarted} /> : `${teamNames[team]}'s turn`}
         </span>
       )}
     </span>

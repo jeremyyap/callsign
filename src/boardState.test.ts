@@ -65,19 +65,19 @@ describe("turns", () => {
     expect(endTurn(ended)).toBe(ended);
   });
 
-  it("record when they start, for the turn timer", () => {
+  it("restart the turn timer at the start of each turn and after each guess", () => {
     vi.useFakeTimers({ now: 1_000_000 });
     try {
       const board = newBoard();
-      expect(board.turnStarted).toBe(1_000_000);
+      expect(board.timerStarted).toBe(1_000_000);
 
       vi.setSystemTime(1_005_000);
       const ours = guess(board, cardsOf(board, board.turn)[0]);
-      expect(ours.turnStarted).toBe(1_000_000); // same turn, same clock
+      expect(ours.timerStarted).toBe(1_005_000); // a correct guess restarts it too
 
       vi.setSystemTime(1_009_000);
-      expect(endTurn(ours).turnStarted).toBe(1_009_000);
-      expect(guess(ours, cardsOf(board, Agent.Neutral)[0]).turnStarted).toBe(1_009_000);
+      expect(endTurn(ours).timerStarted).toBe(1_009_000);
+      expect(guess(ours, cardsOf(board, Agent.Neutral)[0]).timerStarted).toBe(1_009_000);
     } finally {
       vi.useRealTimers();
     }
@@ -206,6 +206,6 @@ describe("saved boards", () => {
     expect(tweak({ turn: undefined })).toBeNull();
     expect(tweak({ turn: Agent.Assassin })).toBeNull();
     expect(tweak({ guessed: "yes" })).toBeNull();
-    expect(tweak({ turnStarted: "noon" })).toBeNull();
+    expect(tweak({ timerStarted: "noon" })).toBeNull();
   });
 });

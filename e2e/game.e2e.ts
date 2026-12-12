@@ -245,7 +245,7 @@ test("a confirmation keeps its own words while it fades out", async ({ page }) =
   expect(titles).toEqual(["Reveal every card?"]);
 });
 
-test("the timer shows the time taken this turn, in place of whose turn it is", async ({ page }) => {
+test("the timer shows the time since the turn started or the last guess, in place of whose turn it is", async ({ page }) => {
   await page.clock.install();
   const game = await startGame(page);
   const label = page.locator(".tally__turn-text");
@@ -262,9 +262,11 @@ test("the timer shows the time taken this turn, in place of whose turn it is", a
   // It's on the side of the team whose turn it is.
   await expect(page.locator(`.tally__turn--${teamName(game.turn).toLowerCase()} .tally__timer`)).toBeVisible();
 
-  // Finding your own agent doesn't restart it; passing the turn does.
+  // Finding your own agent restarts it, and so does passing the turn.
   await (await cardFor(page, game.turn)).card.click();
-  await expect(label).toHaveText(/^1:1[56]$/);
+  await expect(label).toHaveText("0:00");
+  await page.clock.runFor(20_000);
+  await expect(label).toHaveText(/^0:2[01]$/);
   await page.getByRole("button", { name: "End turn" }).click();
   await expect(page.locator(`.tally__turn--${teamName(other(game.turn)).toLowerCase()} .tally__timer`)).toHaveText("0:00");
 
