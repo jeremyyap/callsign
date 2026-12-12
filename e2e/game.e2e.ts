@@ -243,6 +243,33 @@ test("a confirmation keeps its own words while it fades out", async ({ page }) =
   expect(titles).toEqual(["Reveal every card?"]);
 });
 
+test("the timer shows the time taken this turn, in place of whose turn it is", async ({ page }) => {
+  await page.clock.install();
+  const game = await startGame(page);
+  const label = page.locator(".tally__turn-text");
+  await expect(label).toHaveText(`${teamName(game.turn)}'s turn`);
+
+  const timer = page.getByRole("button", { name: "Timer" });
+  await expect(timer).toHaveAttribute("aria-pressed", "false");
+  await timer.click();
+  await expect(timer).toHaveAttribute("aria-pressed", "true");
+  await page.clock.runFor(75_000);
+  await expect(label).toHaveText(/^1:1[56]$/);
+  // It's on the side of the team whose turn it is.
+  await expect(page.locator(`.tally__turn--${teamName(game.turn).toLowerCase()} .tally__timer`)).toBeVisible();
+
+  // Finding your own agent doesn't restart it; passing the turn does.
+  await (await cardFor(page, game.turn)).card.click();
+  await expect(label).toHaveText(/^1:1[56]$/);
+  await page.getByRole("button", { name: "End turn" }).click();
+  await expect(page.locator(`.tally__turn--${teamName(other(game.turn)).toLowerCase()} .tally__timer`)).toHaveText("0:00");
+
+  // A refresh keeps both the setting and the time so far.
+  await page.clock.runFor(9_000);
+  await page.reload();
+  await expect(page.locator(".tally__turn-text")).toHaveText(/^0:(09|10)$/);
+});
+
 test("the Sound button remembers its setting", async ({ page }) => {
   await startGame(page);
   const sound = page.getByRole("button", { name: /^Sound/ });

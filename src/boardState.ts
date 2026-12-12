@@ -5,7 +5,9 @@ import { Agent, BOARD_SIZE, isValidMap, randomMap, randomWords, startingTeam, ty
  * "Show all" reveals every card without covering any, so it doesn't count as guessing.
  * `turn` is the team guessing now. It stays put once the game is over, so it names the team
  * that picked the assassin. `guessed` says whether that team has picked a card yet this turn:
- * the rules say it must pick at least one before it can end its turn.
+ * the rules say it must pick at least one before it can end its turn. `turnStarted` is when
+ * the turn began (ms since 1970), for the optional turn timer; it's saved, so a refresh doesn't
+ * reset it.
  */
 export type BoardState = {
   words: string[];
@@ -14,6 +16,7 @@ export type BoardState = {
   covered: boolean[];
   turn: Team;
   guessed: boolean;
+  turnStarted: number;
 };
 
 export type Outcome =
@@ -33,7 +36,15 @@ export const otherTeam = (team: Team): Team => (team === Agent.Red ? Agent.Blue 
 
 export function newBoard(): BoardState {
   const map = randomMap();
-  return { words: randomWords(), map, revealed: none(), covered: none(), turn: startingTeam(map), guessed: false };
+  return {
+    words: randomWords(),
+    map,
+    revealed: none(),
+    covered: none(),
+    turn: startingTeam(map),
+    guessed: false,
+    turnStarted: Date.now(),
+  };
 }
 
 /** Where the game stands: who went first, each team's agents still hidden, and how it ended. */
@@ -68,6 +79,7 @@ export function guess(board: BoardState, i: number): BoardState {
     covered: board.covered.map((v, j) => v || j === i),
     turn: keepsTurn ? board.turn : otherTeam(board.turn),
     guessed: keepsTurn, // a new turn starts with no guesses
+    turnStarted: keepsTurn ? board.turnStarted : Date.now(),
   };
 }
 
@@ -90,7 +102,7 @@ export const canEndTurn = (board: BoardState): boolean => board.guessed && !stat
 /** The operatives stop guessing and the other team takes over. Does nothing if they can't yet. */
 export function endTurn(board: BoardState): BoardState {
   if (!canEndTurn(board)) return board;
-  return { ...board, turn: otherTeam(board.turn), guessed: false };
+  return { ...board, turn: otherTeam(board.turn), guessed: false, turnStarted: Date.now() };
 }
 
 export function showAll(board: BoardState): BoardState {
@@ -121,13 +133,16 @@ export function parseBoard(json: string | null): BoardState | null {
       !isFlags(b.covered) ||
       b.covered.some((c, i) => c && !b.revealed![i]) ||
       (b.turn !== Agent.Red && b.turn !== Agent.Blue) ||
-      (b.guessed !== undefined && typeof b.guessed !== "boolean")
+      (b.guessed !== undefined && typeof b.guessed !== "boolean") ||
+      (b.turnStarted !== undefined && !Number.isFinite(b.turnStarted))
     ) {
       return null;
     }
     // Games saved before `guessed` existed: let them end the turn rather than force another guess.
     const guessed = b.guessed ?? true;
-    return { words, map, revealed: b.revealed, covered: b.covered, turn: b.turn, guessed };
+    // Likewise for `turnStarted`: the timer counts from the refresh.
+    const turnStarted = b.turnStarted ?? Date.now();
+    return { words, map, revealed: b.revealed, covered: b.covered, turn: b.turn, guessed, turnStarted };
   } catch {
     return null;
   }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   canEndTurn,
   endTurn,
@@ -63,6 +63,24 @@ describe("turns", () => {
     // The other team starts its turn with no guesses, so it can't end straight away either.
     expect(canEndTurn(ended)).toBe(false);
     expect(endTurn(ended)).toBe(ended);
+  });
+
+  it("record when they start, for the turn timer", () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    try {
+      const board = newBoard();
+      expect(board.turnStarted).toBe(1_000_000);
+
+      vi.setSystemTime(1_005_000);
+      const ours = guess(board, cardsOf(board, board.turn)[0]);
+      expect(ours.turnStarted).toBe(1_000_000); // same turn, same clock
+
+      vi.setSystemTime(1_009_000);
+      expect(endTurn(ours).turnStarted).toBe(1_009_000);
+      expect(guess(ours, cardsOf(board, Agent.Neutral)[0]).turnStarted).toBe(1_009_000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("start with no guesses after a wrong guess passes them", () => {
@@ -188,5 +206,6 @@ describe("saved boards", () => {
     expect(tweak({ turn: undefined })).toBeNull();
     expect(tweak({ turn: Agent.Assassin })).toBeNull();
     expect(tweak({ guessed: "yes" })).toBeNull();
+    expect(tweak({ turnStarted: "noon" })).toBeNull();
   });
 });

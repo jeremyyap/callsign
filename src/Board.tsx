@@ -4,6 +4,8 @@ import { loadSoundOn, play, playFlips, saveSoundOn, type Sound } from "./sound";
 import CardSymbol, { InkFilter } from "./components/CardSymbol";
 import ConfirmDialog from "./components/ConfirmDialog";
 import RulesDialog from "./components/RulesDialog";
+import TurnTimer, { loadTimerOn, saveTimerOn } from "./components/TurnTimer";
+import ToolbarIcon from "./components/ToolbarIcon";
 import SpymasterDialog from "./components/SpymasterDialog";
 import TurnBanner, { handoverReason, randomLook, type Handover } from "./components/TurnBanner";
 import {
@@ -47,8 +49,13 @@ export default function Board() {
   const turnName = teamNames[board.turn];
   const turnLabel = (team: Team) => (
     <span className={`tally__turn tally__turn--${teamNames[team].toLowerCase()}`} aria-hidden="true">
-      {/* Mounted afresh each time the turn arrives, so it slides in. */}
-      {!outcome && board.turn === team && <span className="tally__turn-text">{teamNames[team]}'s turn</span>}
+      {/* Mounted afresh each time the turn arrives, so it slides in. With the timer on, the
+          time taken so far this turn stands in for the words. */}
+      {!outcome && board.turn === team && (
+        <span className="tally__turn-text">
+          {timerOn ? <TurnTimer since={board.turnStarted} /> : `${teamNames[team]}'s turn`}
+        </span>
+      )}
     </span>
   );
   // The team's symbol sits towards the middle of the page, its count towards the edge.
@@ -74,6 +81,12 @@ export default function Board() {
   // Cards turned over since the page loaded, and how long each waits before flipping (Show all
   // turns them over one after another). Cards already face up after a refresh don't flip again.
   const [flips, setFlips] = useState<Record<number, number>>({});
+
+  const [timerOn, setTimerOn] = useState(loadTimerOn);
+  const toggleTimer = () => {
+    setTimerOn(!timerOn);
+    saveTimerOn(!timerOn);
+  };
 
   const [soundOn, setSoundOn] = useState(loadSoundOn);
   const sound = (s: Sound) => soundOn && play(s);
@@ -164,8 +177,21 @@ export default function Board() {
             className={soundOn ? "button button--sound" : "button button--sound button--off"}
             aria-pressed={soundOn}
             onClick={toggleSound}
+            aria-label="Sound"
           >
-            Sound {soundOn ? "on" : "off"}
+            <span className="button__long">Sound {soundOn ? "on" : "off"}</span>
+            <ToolbarIcon kind="sound" off={!soundOn} />
+          </button>
+          <button
+            type="button"
+            className={timerOn ? "button" : "button button--off"}
+            aria-pressed={timerOn}
+            onClick={toggleTimer}
+            aria-label="Timer"
+            title="Show how long the current turn has taken"
+          >
+            <span className="button__long">Timer {timerOn ? "on" : "off"}</span>
+            <ToolbarIcon kind="timer" off={!timerOn} />
           </button>
           <button
             type="button"
@@ -180,7 +206,7 @@ export default function Board() {
             New game
           </button>
           {/* On a phone, "?" so the toolbar still fits on one line. */}
-          <button type="button" className="button button--rules" aria-label="Rules" onClick={() => setRulesOpen(true)}>
+          <button type="button" className="button" aria-label="Rules" onClick={() => setRulesOpen(true)}>
             <span className="button__long">Rules</span>
             <span className="button__short" aria-hidden="true">?</span>
           </button>

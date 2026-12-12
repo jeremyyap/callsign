@@ -725,6 +725,11 @@ body::after {
   white-space: nowrap;
 }
 
+/* Digits all the same width, so the time doesn't jiggle as it counts. */
+.tally__timer {
+  font-variant-numeric: tabular-nums;
+}
+
 .tally__turn--red { color: #e2737a; }
 .tally__turn--blue { color: #7fa9d8; }
 
@@ -734,17 +739,29 @@ body::after {
 }
 
 /* Phones: fit the four toolbar buttons on one row (the smallest phones wrap). */
-.button__short {
+/* Short labels and icons, for phones (below). */
+.button__short,
+.button__icon {
   display: none;
 }
 
+.button__icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
 @media (max-width: 430px) {
-  .button--rules .button__long {
+  .toolbar .button__long {
     display: none;
   }
 
-  .button--rules .button__short {
+  .toolbar .button__short {
     display: inline;
+  }
+
+  .toolbar .button__icon {
+    display: block;
+    margin: 0 auto;
   }
 
   .toolbar__buttons {
@@ -756,6 +773,25 @@ body::after {
     letter-spacing: 0.04em;
     padding: 0.5rem 0.55rem 0.4rem !important;
     white-space: nowrap;
+  }
+  .toolbar .button:has(.button__icon) {
+    padding-inline: 0.45rem !important;
+  }
+}
+
+/* Narrower phones (360px is common): a little tighter still, so the toolbar stays on one row. */
+@media (max-width: 375px) {
+  .toolbar__buttons {
+    gap: 0.3rem !important;
+  }
+
+  .toolbar .button {
+    letter-spacing: 0.02em;
+    padding-inline: 0.45rem !important;
+  }
+
+  .toolbar .button:has(.button__icon) {
+    padding-inline: 0.4rem !important;
   }
 }
 
