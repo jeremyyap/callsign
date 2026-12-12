@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { wordLists, type WordListId } from "../wordLists";
 
 type Props = {
   soundOn: boolean;
@@ -6,13 +7,15 @@ type Props = {
   timerOn: boolean;
   onTimer: (on: boolean) => void;
   onRules: () => void;
+  lists: readonly WordListId[];
+  onLists: (ids: WordListId[]) => void;
 };
 
 /**
  * The ☰ button and the slip of paper it opens: settings you set once (sound, turn timers) and
  * the rules. It stays open while you flip switches; a click outside or Escape closes it.
  */
-export default function OptionsMenu({ soundOn, onSound, timerOn, onTimer, onRules }: Props) {
+export default function OptionsMenu({ soundOn, onSound, timerOn, onTimer, onRules, lists, onLists }: Props) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -60,6 +63,28 @@ export default function OptionsMenu({ soundOn, onSound, timerOn, onTimer, onRule
           </p>
           <Switch label="Sound" on={soundOn} onChange={onSound} />
           <Switch label="Turn timers" on={timerOn} onChange={onTimer} />
+          <fieldset className="options__lists">
+            <legend className="options__label">Word lists</legend>
+            {wordLists.map((list) => {
+              const on = lists.includes(list.id);
+              const last = on && lists.length === 1; // at least one list stays ticked
+              return (
+                <label key={list.id} className="options__list" title={last ? "At least one list is needed" : undefined}>
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    disabled={last}
+                    onChange={() =>
+                      onLists(on ? lists.filter((id) => id !== list.id) : wordLists.map((l) => l.id).filter((id) => id === list.id || lists.includes(id)))
+                    }
+                  />
+                  <span>{list.name}</span>
+                  <span className="options__count">{list.words.length} words</span>
+                </label>
+              );
+            })}
+            <p className="options__note">From the next new game</p>
+          </fieldset>
           <button
             type="button"
             className="options__link"

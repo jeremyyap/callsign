@@ -17,10 +17,17 @@ describe("randomMap", () => {
 });
 
 describe("randomWords", () => {
-  it("picks 25 different words", () => {
-    const words = randomWords();
+  it("picks 25 different words from the pool", () => {
+    const pool = Array.from({ length: 40 }, (_, i) => `word${i}`);
+    const words = randomWords(pool);
     expect(words).toHaveLength(BOARD_SIZE);
     expect(new Set(words).size).toBe(BOARD_SIZE);
+    expect(words.every((w) => pool.includes(w))).toBe(true);
+  });
+
+  it("doesn't repeat a word that's in the pool twice", () => {
+    const pool = [...Array.from({ length: 25 }, (_, i) => `word${i}`), "word0", "word1"];
+    expect(new Set(randomWords(pool)).size).toBe(BOARD_SIZE);
   });
 });
 

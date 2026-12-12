@@ -829,6 +829,76 @@ body::after {
   color: var(--red);
 }
 
+/* Word lists: a heading and a tick box per list. */
+.options__lists {
+  margin: 0;
+  padding: 0.55rem 0 0.5rem;
+  border: 0;
+  border-top: 1px solid rgb(0 0 0 / 0.15);
+}
+
+.options__lists legend {
+  float: left; /* lets the fieldset's top border sit above it, like the other rows */
+  width: 100%;
+  padding: 0 0 0.45rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.options__list {
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+/* Ink boxes, ticked in paper colour, to match the Off / On switches. */
+.options__list input {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  background: transparent;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  cursor: inherit;
+}
+
+.options__list input:checked {
+  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.6 9.6 3.4' fill='none' stroke='%23ece5d3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+
+.options__list input:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* The last ticked list can't be unticked: it still looks ticked, just not clickable. */
+.options__list:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.options__count {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: #5a5446;
+}
+
+.options__note {
+  margin: 0.3rem 0 0;
+  font-size: 0.78rem;
+  color: #5a5446;
+}
+
 /* Off / On, with the chosen one filled in. */
 .switch {
   display: inline-flex;

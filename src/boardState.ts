@@ -1,3 +1,4 @@
+import { DEFAULT_LISTS, wordsFrom } from "./wordLists";
 import { Agent, BOARD_SIZE, isValidMap, randomMap, randomWords, startingTeam, type Team } from "./game";
 
 /**
@@ -34,10 +35,11 @@ const none = () => Array<boolean>(BOARD_SIZE).fill(false);
 
 export const otherTeam = (team: Team): Team => (team === Agent.Red ? Agent.Blue : Agent.Red);
 
-export function newBoard(): BoardState {
+/** A fresh deal, its words drawn from `pool` (by default, the classic list). */
+export function newBoard(pool: readonly string[] = wordsFrom(DEFAULT_LISTS)): BoardState {
   const map = randomMap();
   return {
-    words: randomWords(),
+    words: randomWords(pool),
     map,
     revealed: none(),
     covered: none(),

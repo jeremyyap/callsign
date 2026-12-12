@@ -1,4 +1,3 @@
-import { words as wordList } from "./words";
 
 /** What is under each of the 25 cards. */
 export const Agent = { Neutral: 0, Red: 1, Blue: 2, Assassin: 3 } as const;
@@ -19,9 +18,9 @@ function shuffle<T>(items: T[]): T[] {
   return items;
 }
 
-/** 25 different words for a new board. */
-export function randomWords(): string[] {
-  return shuffle([...wordList]).slice(0, BOARD_SIZE);
+/** 25 different words for a new board, drawn from these. */
+export function randomWords(pool: readonly string[]): string[] {
+  return shuffle([...new Set(pool)]).slice(0, BOARD_SIZE);
 }
 
 /** A new map: one assassin, 9 agents for the starting team, 8 for the other, the rest neutral. */

@@ -276,6 +276,36 @@ test("the timer shows the time since the turn started or the last guess, in plac
   await expect(page.locator(".tally__turn-text")).toHaveText(/^0:(09|10)$/);
 });
 
+test("word lists: the next new game draws from the lists ticked, and one always stays ticked", async ({ page }) => {
+  const first = await startGame(page);
+  await page.getByRole("button", { name: "Options" }).click();
+  const classic = page.getByRole("checkbox", { name: /Classic/ });
+  const duet = page.getByRole("checkbox", { name: /Duet/ });
+  await expect(classic).toBeChecked();
+  await expect(classic).toBeDisabled(); // the only one ticked
+  await expect(duet).not.toBeChecked();
+
+  await duet.check();
+  await expect(classic).toBeEnabled();
+  await classic.uncheck();
+  await expect(duet).toBeDisabled();
+  // The board in play doesn't change.
+  expect((await saved(page)).words).toEqual(first.words);
+
+  await page.keyboard.press("Escape");
+  await page.locator(".toolbar").getByRole("button", { name: "New game" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  const { words: duetWords } = await import("../src/words/duet");
+  const dealt = (await saved(page)).words;
+  expect(dealt.every((w) => duetWords.includes(w))).toBe(true);
+
+  // Remembered after a refresh.
+  await page.reload();
+  await page.getByRole("button", { name: "Options" }).click();
+  await expect(page.getByRole("checkbox", { name: /Duet/ })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /Classic/ })).not.toBeChecked();
+});
+
 test("the options menu: Sound remembers its setting, and the menu closes when you're done", async ({ page }) => {
   await startGame(page);
   const menu = page.getByRole("button", { name: "Options" });

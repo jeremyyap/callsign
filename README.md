@@ -48,7 +48,11 @@ installs them (here it was only `libasound2`).
   takes 39 bits and the other 11 are a check, so about 1 typo in 2,800 gets through. Codes
   use Crockford's base 32 (no I, L, O or U), and typing ignores case, spaces and dashes.
   Changing the alphabet, the numbering or the scrambling breaks every code already shown.
-- `src/words.ts` holds the 400 words a board is drawn from.
+- `src/words/` holds the word lists a board can be drawn from: `classic.ts`, the original
+  game's 400 words, and `duet.ts`, Codenames: Duet's 400 (copied from
+  [sagelga/codenames](https://github.com/sagelga/codenames), which credits a list on
+  BoardGameGeek). `src/wordLists.ts` names them and saves which ones the players have ticked
+  in the ☰ menu; a new board draws 25 words from those, without repeats.
 
 ## Deploy
 
