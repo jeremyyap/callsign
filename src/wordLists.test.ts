@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BOARD_SIZE } from "./game";
 import { DEFAULT_LISTS, parseWordLists, wordLists, wordsFrom } from "./wordLists";
 
 describe("word lists", () => {
-  it("each have 400 different words, in lower case, enough for a board", () => {
+  it("each have 400 different words, in lower case", () => {
     for (const list of wordLists) {
       expect(list.words.length, list.name).toBe(400);
       expect(new Set(list.words).size, list.name).toBe(list.words.length);
       expect(list.words.every((w) => w === w.toLowerCase().trim() && w.length > 0), list.name).toBe(true);
-      expect(list.words.length).toBeGreaterThanOrEqual(BOARD_SIZE);
     }
   });
 
@@ -16,7 +14,7 @@ describe("word lists", () => {
     const both = wordsFrom(["classic", "duet"]);
     expect(new Set(both).size).toBe(both.length);
     // Only "dwarf" is in both lists.
-    expect(both.length).toBe(799);
+    expect(both.length).toBe(wordLists[0].words.length + wordLists[1].words.length - 1);
     expect(wordsFrom(["duet"])).toEqual([...wordLists[1].words]);
   });
 
