@@ -388,7 +388,10 @@ body::after {
   animation: card-flip-paper 0.55s var(--flip-delay, 0s) both;
 }
 
-.card--flip .card__face {
+/* Above the paper cover while a card flips, and above the ink and symbol once it's revealed:
+   those are positioned, so they'd otherwise be drawn over the word. */
+.card--flip .card__face,
+.card--revealed .card__face {
   position: relative;
   z-index: 1;
 }

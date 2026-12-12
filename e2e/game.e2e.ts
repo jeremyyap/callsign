@@ -147,6 +147,25 @@ test("the game survives a refresh", async ({ page }) => {
   expect((await saved(page)).words).toEqual(game.words);
 });
 
+test("revealed cards' words still show after a refresh", async ({ page }) => {
+  const game = await startGame(page);
+  await (await cardFor(page, game.turn)).card.click();
+  await page.getByRole("button", { name: "Show all" }).click();
+  await page.getByRole("dialog", { name: "Reveal every card?" }).getByRole("button", { name: "Show all" }).click();
+  await page.reload();
+  await expect(page.locator(".card--revealed")).toHaveCount(25);
+
+  // What's on top at the middle of each word must be the word itself, not the ink or symbol.
+  const hidden = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>(".card__word")].flatMap((word) => {
+      const r = word.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return word.contains(top) ? [] : [word.textContent];
+    }),
+  );
+  expect(hidden).toEqual([]);
+});
+
 test("New game asks first once a card has been picked", async ({ page }) => {
   const first = await startGame(page);
   // The toolbar's button: the confirm dialog has one too, still on screen as it fades out.
