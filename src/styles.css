@@ -674,6 +674,9 @@ body::after {
   width: 2.4rem;
   height: 1.45rem;
   color: var(--paper);
+  /* Centring the box leaves the drawing a little below the middle of the number's digits;
+     this lifts it level. */
+  translate: 0 -0.11em;
 }
 
 .tally__team.agent-red .tally__symbol {
