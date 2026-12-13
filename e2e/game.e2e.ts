@@ -124,14 +124,16 @@ test("contacting the assassin loses the game", async ({ page }) => {
   // End turn stays, but can't be used.
   await expect(page.getByRole("button", { name: "End turn" })).toBeDisabled();
 
-  // The game is over: picking another card does nothing.
-  const { card } = await cardFor(page, NEUTRAL);
-  await card.click({ force: true });
-  await expect(card).not.toHaveClass(/card--revealed/);
-
   // Clicking the stamp hides it, to look over the board.
   await stamp.click();
   await expect(stamp).toHaveCount(0);
+
+  // The game is over: picking another card does nothing. (Picked with the stamp gone, as a
+  // player would: a forced click on a card under the stamp would land on the stamp instead.)
+  const { card } = await cardFor(page, NEUTRAL);
+  await card.click();
+  await expect(card).not.toHaveClass(/card--revealed/);
+  expect((await saved(page)).revealed.filter(Boolean)).toHaveLength(1);
 });
 
 test("finding all your agents wins the game", async ({ page }) => {
