@@ -409,3 +409,15 @@ test("a phone turned sideways: the board fills the height, with everything else 
   expect(tally.y + tally.height).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
 });
+
+test("the ☰ button is the same height as the other buttons at every screen size", async ({ page }) => {
+  for (const [width, height] of [[375, 812], [600, 900], [1280, 800], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("./");
+    await page.keyboard.press("Escape");
+    const heights = await page
+      .locator(".toolbar .button")
+      .evaluateAll((buttons) => buttons.map((b) => (b as HTMLElement).offsetHeight));
+    expect(new Set(heights).size, `at ${width}×${height}: ${heights}`).toBe(1);
+  }
+});

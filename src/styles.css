@@ -752,10 +752,15 @@ body::after {
   position: relative;
 }
 
-.button--menu {
+/* The ☰ button takes its height from the row, so it always matches the buttons beside it. */
+.options {
+  display: flex;
+}
+
+.button.button--menu {
   display: flex;
   align-items: center;
-  padding: 0.45rem 0.6rem;
+  padding: 0 0.6rem;
 }
 
 .button--menu svg {
@@ -951,7 +956,7 @@ body::after {
   }
 
   .toolbar .button--menu {
-    padding: 0.35rem 0.45rem !important;
+    padding: 0 0.45rem !important;
   }
 
   .button--menu svg {
