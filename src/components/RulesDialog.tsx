@@ -37,11 +37,11 @@ export default function RulesDialog({ open, onClose }: Props) {
           <h3>The mission</h3>
           <p>
             Two teams, red and blue, race to find their secret agents among the 25 words. Each team chooses one
-            player to be its spymaster. Only the spymasters know which word belongs to which team.
+            player to be its handler. Only the handlers know which word belongs to which team.
           </p>
           <ul>
             <li>
-              Press <b>Spymasters</b> to show the QR code. Only the spymasters scan it, and keep their phones hidden.
+              Press <b>Handlers</b> to show the QR code. Only the handlers scan it, and keep their phones hidden.
             </li>
             <li>
               The team that goes first has 9 agents to find, and the other team has 8. The other cards are 7
@@ -51,13 +51,13 @@ export default function RulesDialog({ open, onClose }: Props) {
 
           <h3>Giving a clue</h3>
           <p>
-            On your team's turn, your spymaster gives a one-word clue and a number, such as <i>“Ocean: 2”</i>. The
+            On your team's turn, your handler gives a one-word clue and a number, such as <i>“Ocean: 2”</i>. The
             number tells your team how many words the clue points to.
           </p>
           <ul>
             <li>The clue must be about the words' meaning, not their spelling or their place on the board.</li>
             <li>It can't be a word on the board, or part of one.</li>
-            <li>Spymasters give no other hints: no comments, gestures or reactions.</li>
+            <li>Handlers give no other hints: no comments, gestures or reactions.</li>
           </ul>
 
           <h3>Guessing</h3>

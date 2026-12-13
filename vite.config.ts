@@ -10,7 +10,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, "index.html"),
-        spymaster: resolve(import.meta.dirname, "spymaster.html"),
+        handler: resolve(import.meta.dirname, "handler.html"),
       },
     },
   },

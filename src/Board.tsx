@@ -7,7 +7,7 @@ import RulesDialog from "./components/RulesDialog";
 import TurnTimer, { loadTimerOn, saveTimerOn } from "./components/TurnTimer";
 import OptionsMenu from "./components/OptionsMenu";
 import { loadWordLists, saveWordLists, wordsFrom, type WordListId } from "./wordLists";
-import SpymasterDialog from "./components/SpymasterDialog";
+import HandlerDialog from "./components/HandlerDialog";
 import TurnBanner, { handoverReason, randomLook, type Handover } from "./components/TurnBanner";
 import {
   canEndTurn,
@@ -74,7 +74,7 @@ export default function Board() {
       <span className="visually-hidden"> agents left</span>
     </span>
   );
-  // Spymasters need the map for a freshly dealt board, not for one restored after a refresh.
+  // Handlers need the map for a freshly dealt board, not for one restored after a refresh.
   const [dialogOpen, setDialogOpen] = useState(!saved);
   const [rulesOpen, setRulesOpen] = useState(false);
 
@@ -176,7 +176,7 @@ export default function Board() {
         <h1 className="wordmark">Callsign</h1>
         <div className="toolbar__buttons">
           <button type="button" className="button button--accent" onClick={() => setDialogOpen(true)}>
-            Spymasters
+            Handlers
           </button>
           <button
             type="button"
@@ -290,7 +290,7 @@ export default function Board() {
         </span>
       </footer>
 
-      <SpymasterDialog code={code} open={dialogOpen} onClose={() => setDialogOpen(false)} />
+      <HandlerDialog code={code} open={dialogOpen} onClose={() => setDialogOpen(false)} />
       <RulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)} />
       <ConfirmDialog
         open={confirming !== null}

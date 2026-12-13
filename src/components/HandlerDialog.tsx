@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
 import QrCode from "./QrCode";
 import { formatCode } from "../mapCode";
-import { spymasterLink, spymasterPage } from "../links";
+import { handlerLink, handlerPage } from "../links";
 
 type Props = { code: string; open: boolean; onClose: () => void };
 
-/** Shows spymasters how to get the map on their phones: a QR code, or a code to type in. */
-export default function SpymasterDialog({ code, open, onClose }: Props) {
+/** Shows handlers how to get the map on their phones: a QR code, or a code to type in. */
+export default function HandlerDialog({ code, open, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -16,7 +16,7 @@ export default function SpymasterDialog({ code, open, onClose }: Props) {
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  const pageName = spymasterPage.replace(/^https?:\/\//, "");
+  const pageName = handlerPage.replace(/^https?:\/\//, "");
 
   return (
     <dialog
@@ -29,10 +29,10 @@ export default function SpymasterDialog({ code, open, onClose }: Props) {
       <div className="dossier__body">
         <p className="dossier__stamp">Top secret</p>
         <h2 id="dossier-title" className="dossier__title">
-          Spymasters' map
+          Handlers' map
         </h2>
-        <p>Spymasters only. Scan this code on your phone:</p>
-        <QrCode text={spymasterLink(code)} label="QR code linking to the spymasters' map" />
+        <p>Handlers only. Scan this code on your phone:</p>
+        <QrCode text={handlerLink(code)} label="QR code linking to the handlers' map" />
         <p>
           Or go to <span className="page-name">{pageName}</span> and enter the map code:
         </p>

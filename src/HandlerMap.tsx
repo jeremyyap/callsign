@@ -17,7 +17,7 @@ const cellNames: Record<Agent, string> = {
   [Agent.Assassin]: "assassin",
 };
 
-/** The code from a link like spymaster?7KQ2M-XD94F, as the QR code on the board makes. */
+/** The code from a link like handler?7KQ2M-XD94F, as the QR code on the board makes. */
 const codeFromUrl = readCodeFromUrl();
 
 function readCodeFromUrl(): string {
@@ -28,7 +28,7 @@ function readCodeFromUrl(): string {
   }
 }
 
-export default function SpymasterMap() {
+export default function HandlerMap() {
   const [input, setInput] = useState(codeFromUrl);
   const [map, setMap] = useState<Agent[] | null>(() => decodeMap(codeFromUrl));
   const [error, setError] = useState(false);
@@ -46,8 +46,8 @@ export default function SpymasterMap() {
   const teamName = team === Agent.Red ? "Red" : "Blue";
 
   return (
-    <main className="spymaster">
-      <h1 className="wordmark">Spymasters' map</h1>
+    <main className="handler">
+      <h1 className="wordmark">Handlers' map</h1>
 
       <div className={`keycard ${teamClass}`}>
         {/* Like the key card's four lights, these show the starting team. */}

@@ -10,8 +10,8 @@ Built with React, TypeScript and Vite, and deployed to GitHub Pages.
 
 You still need people to give the clues; this replaces the cards and the key card.
 
-1. Open the board on a screen everyone can see. Split into two teams and choose a spymaster for each.
-2. Spymasters scan the QR code (or open `jeremyy.dev/callsign/spymaster` and enter the map code)
+1. Open the board on a screen everyone can see. Split into two teams and choose a handler for each.
+2. Handlers scan the QR code (or open `jeremyy.dev/callsign/handler` and enter the map code)
    to see the key card on their phones. The lights around the edge show which team starts.
 3. Play by the usual rules. When an operative picks a word, click its card to reveal who it is.
 4. **Show all** reveals every card at the end. **New game** deals a new board and map.
@@ -43,7 +43,7 @@ installs them (here it was only `libasound2`).
 
 ## How it works
 
-- `index.html` is the board and `spymaster.html` is the spymasters' map; Vite builds both.
+- `index.html` is the board and `handler.html` is the handlers' map; Vite builds both.
 - `src/game.ts` deals the words and the map (the key card), following the rules:
   9 agents for the starting team, 8 for the other, 7 bystanders and 1 assassin.
 - `src/mapCode.ts` packs a map into a 10-character code like `7KQ2M-XD94F`. The map's number

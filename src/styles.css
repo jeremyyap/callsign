@@ -982,7 +982,7 @@ body::after {
   }
 }
 
-/* ---------- Dialogs: the spymasters' map, the rules, and "are you sure?" ---------- */
+/* ---------- Dialogs: the handlers' map, the rules, and "are you sure?" ---------- */
 /* A dossier slides up and settles as if dropped on the desk, and slips away when closed.
    @starting-style gives the opening animation; allow-discrete keeps a closing dialog on screen
    until it has faded (in browsers without that, it just disappears). */
@@ -1203,8 +1203,8 @@ body::after {
   }
 }
 
-/* ---------- Spymasters' map ---------- */
-.spymaster {
+/* ---------- Handlers' map ---------- */
+.handler {
   width: min(100%, 30rem);
   display: flex;
   flex-direction: column;

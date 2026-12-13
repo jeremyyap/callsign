@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { decodeMap } from "../src/mapCode";
 
 // Plays the board in a real browser. Each test gets a fresh browser profile, so a fresh game.
-// The tests read the saved game to know where the agents are, like a spymaster would.
+// The tests read the saved game to know where the agents are, like a handler would.
 
 const NEUTRAL = 0;
 const RED = 1;
@@ -44,9 +44,9 @@ test("each team's tally shows its symbol and agents left", async ({ page }) => {
   }
 });
 
-test("a new game deals 25 cards and shows the spymasters their map", async ({ page }) => {
+test("a new game deals 25 cards and shows the handlers their map", async ({ page }) => {
   await page.goto("./");
-  const dialog = page.getByRole("dialog", { name: "Spymasters' map" });
+  const dialog = page.getByRole("dialog", { name: "Handlers' map" });
   await expect(dialog).toBeVisible();
   await expect(dialog.locator(".map-code")).toHaveText(/^[0-9A-Z]{5}-[0-9A-Z]{5}$/);
   await expect(dialog.getByRole("img", { name: /QR code/ })).toBeVisible();
@@ -151,7 +151,7 @@ test("the game survives a refresh", async ({ page }) => {
   await page.reload();
 
   // No map dialog this time: it's the same game, not a new one.
-  await expect(page.getByRole("dialog", { name: "Spymasters' map" })).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Handlers' map" })).toBeHidden();
   await expect(page.getByRole("button", { name: `${word}: innocent bystander` })).toBeVisible();
   await expect(turnLabel(page)).toHaveText(`${teamName(other(game.turn))}'s turn`);
   expect((await saved(page)).words).toEqual(game.words);
@@ -333,12 +333,12 @@ test("the options menu: Sound remembers its setting, and the menu closes when yo
   await expect(page.getByRole("switch", { name: "Sound" })).toHaveAttribute("aria-checked", "true");
 });
 
-test("the spymasters' page shows the board's map", async ({ page }) => {
+test("the handlers' page shows the board's map", async ({ page }) => {
   await page.goto("./");
   const code = await page.locator(".map-code").textContent();
   const game = await saved(page);
 
-  await page.goto(`spymaster.html?${code}`);
+  await page.goto(`handler.html?${code}`);
   await expect(page.getByRole("img", { name: new RegExp(`^${teamName(game.turn)} team starts`) })).toBeVisible();
   const kinds = ["agent-neutral", "agent-red", "agent-blue", "agent-assassin"];
   const cells = page.locator(".keycard__cell");
@@ -347,7 +347,7 @@ test("the spymasters' page shows the board's map", async ({ page }) => {
   }
 });
 
-test("the spymasters' page turns away a mistyped code", async ({ page }) => {
+test("the handlers' page turns away a mistyped code", async ({ page }) => {
   await page.goto("./");
   const code = (await page.locator(".map-code").textContent())!;
   // Change the last character. About 1 typo in 2,800 still decodes, so pick one that doesn't.
@@ -355,7 +355,7 @@ test("the spymasters' page turns away a mistyped code", async ({ page }) => {
     .map((c) => code.slice(0, -1) + c)
     .find((t) => t !== code && !decodeMap(t))!;
 
-  await page.goto("spymaster.html");
+  await page.goto("handler.html");
   await page.getByLabel("Map code").fill(typo);
   await page.getByRole("button", { name: "Show map" }).click();
   await expect(page.getByRole("alert")).toContainText("That map code doesn't work");
