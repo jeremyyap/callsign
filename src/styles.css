@@ -70,6 +70,12 @@ body::after {
   padding: clamp(0.75rem, 3vh, 2rem) clamp(0.5rem, 2vw, 2rem);
 }
 
+/* On a screen taller than the board needs, such as a phone held upright, the page starts at the
+   top and any spare room goes below the team counts. */
+#root > .tally {
+  margin-bottom: auto;
+}
+
 :focus-visible {
   outline: 2px solid var(--paper);
   outline-offset: 3px;
