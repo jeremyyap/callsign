@@ -56,6 +56,10 @@ installs them (here it was only `libasound2`).
   BoardGameGeek), and `singapore.ts`, our own list of 100 words from Singapore and nearby.
   `src/wordLists.ts` names them and saves which ones the players have ticked
   in the ☰ menu; a new board draws 25 words from those, without repeats.
+- Players can also add their own words in the ☰ menu (`CustomWordsDialog.tsx`), typed,
+  pasted or loaded from a text file: up to 1,000 words of up to 16 letters each. They make
+  a fourth list, Custom, saved in this browser only. If the ticked lists have fewer than 25
+  words between them, Classic is ticked as well.
 
 ## Deploy
 

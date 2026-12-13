@@ -921,6 +921,45 @@ body::after {
   color: #5a5446;
 }
 
+/* Custom: its tick box and an Edit link, or, before it has words, a link to add some. */
+.options__list-row {
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.options__list-row .options__list {
+  flex: 1;
+}
+
+.options__add,
+.options__edit {
+  padding: 0.2rem 0;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.options__add {
+  clear: both;
+  display: block;
+  font-size: 0.95rem;
+}
+
+.options__edit {
+  font-size: 0.8rem;
+}
+
+.options__add:hover,
+.options__edit:hover {
+  color: var(--red);
+}
+
 /* Off / On, with the chosen one filled in. */
 .switch {
   display: inline-flex;
@@ -1281,6 +1320,92 @@ body::after {
 .dossier--rules {
   width: min(94vw, 34rem);
   max-height: min(88vh, 46rem);
+}
+
+/* Custom words: a typed sheet to write on, left-aligned. */
+.dossier--custom {
+  width: min(94vw, 30rem);
+  max-height: 94vh;
+}
+
+.dossier--custom .dossier__body {
+  text-align: left;
+}
+
+.dossier--custom .dossier__title {
+  text-align: center;
+}
+
+.custom__label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.custom__text {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 8rem;
+  max-height: 50vh;
+  padding: 0.5rem 0.6rem;
+  font-family: var(--font-type);
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.35);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  resize: vertical;
+}
+
+.custom__text:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.dossier__body .custom__status p {
+  margin: 0.45rem 0 0;
+  font-size: 0.85rem;
+}
+
+.dossier__body .custom__status .custom__warning {
+  color: var(--red);
+}
+
+/* Load a file and Clear: small ink buttons right under the text, so they're seen. */
+.custom__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.dossier .button.custom__tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.custom__tool svg {
+  width: 1em;
+  height: 1em;
+  margin-top: -0.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dossier .button.custom__tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dossier .button.custom__tool:disabled:hover {
+  color: var(--ink);
+  background: none;
 }
 
 .dossier__title:focus {

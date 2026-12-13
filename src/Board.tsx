@@ -6,7 +6,16 @@ import ConfirmDialog from "./components/ConfirmDialog";
 import RulesDialog from "./components/RulesDialog";
 import TurnTimer, { loadTimerOn, saveTimerOn } from "./components/TurnTimer";
 import OptionsMenu from "./components/OptionsMenu";
-import { loadWordLists, saveWordLists, wordsFrom, type WordListId } from "./wordLists";
+import {
+  fitLists,
+  loadCustomWords,
+  loadWordLists,
+  saveCustomWords,
+  saveWordLists,
+  wordsFrom,
+  type WordListId,
+} from "./wordLists";
+import CustomWordsDialog from "./components/CustomWordsDialog";
 import HandlerDialog from "./components/HandlerDialog";
 import TurnBanner, { handoverReason, randomLook, type Handover } from "./components/TurnBanner";
 import {
@@ -44,13 +53,24 @@ const teamNames: Record<Team, string> = { [Agent.Red]: "Red", [Agent.Blue]: "Blu
 const saved = loadBoard();
 
 export default function Board() {
-  // The word lists new boards are drawn from. Changing them doesn't touch the board in play.
-  const [lists, setLists] = useState(loadWordLists);
+  // The word lists new boards are drawn from, and the players' own words for Custom.
+  // Changing them doesn't touch the board in play.
+  const [custom, setCustom] = useState(loadCustomWords);
+  const [lists, setLists] = useState(() => loadWordLists(custom));
   const chooseLists = (ids: WordListId[]) => {
     setLists(ids);
     saveWordLists(ids);
   };
-  const [board, setBoard] = useState(() => saved ?? newBoard(wordsFrom(lists)));
+  const [customOpen, setCustomOpen] = useState(false);
+  const saveCustom = (words: string[]) => {
+    setCustom(words);
+    saveCustomWords(words);
+    // Words just added are ticked, ready for the next game.
+    const wanted: WordListId[] = custom.length === 0 && words.length > 0 ? [...lists, "custom"] : lists;
+    chooseLists(fitLists(wanted, words));
+    setCustomOpen(false);
+  };
+  const [board, setBoard] = useState(() => saved ?? newBoard(wordsFrom(lists, custom)));
   const code = useMemo(() => encodeMap(board.map), [board.map]);
   const { left, outcome } = status(board);
   const turnName = teamNames[board.turn];
@@ -131,7 +151,7 @@ export default function Board() {
   };
 
   const startNewGame = () => {
-    change(() => newBoard(wordsFrom(lists)));
+    change(() => newBoard(wordsFrom(lists, custom)));
     setFlips({});
     setDialogOpen(true);
   };
@@ -199,6 +219,8 @@ export default function Board() {
             onRules={() => setRulesOpen(true)}
             lists={lists}
             onLists={chooseLists}
+            custom={custom}
+            onEditCustom={() => setCustomOpen(true)}
           />
         </div>
       </header>
@@ -294,6 +316,7 @@ export default function Board() {
 
       <HandlerDialog code={code} open={dialogOpen} onClose={() => setDialogOpen(false)} />
       <RulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)} />
+      <CustomWordsDialog open={customOpen} words={custom} onSave={saveCustom} onClose={() => setCustomOpen(false)} />
       <ConfirmDialog
         open={confirming !== null}
         title={confirmKind === "show" ? "Reveal every card?" : "Start a new game?"}

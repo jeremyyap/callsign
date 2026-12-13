@@ -445,3 +445,86 @@ test("long words shrink to stay on one line, and short ones keep the full size",
     expect(size("botanic gardens")).toBeLessThan(size("stethoscope"));
   }
 });
+
+test("custom words: added in the menu, ticked, dealt in the next game, and kept after a refresh", async ({ page }) => {
+  await startGame(page);
+  const words = Array.from({ length: 30 }, (_, i) => `joke ${i}`);
+  await page.getByRole("button", { name: "Options" }).click();
+  await page.getByRole("button", { name: "+ Add your own words" }).click();
+  const dialog = page.getByRole("dialog", { name: "Custom words" });
+  // Pasted with repeats and odd spacing, which are tidied away.
+  await dialog.getByRole("textbox").fill(`${words.join(", ")}\n  JOKE   1  \njoke 2`);
+  await expect(dialog).toContainText("30 words (2 repeats left out)");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("button", { name: "Options" }).click();
+  await expect(page.getByRole("checkbox", { name: /Custom/ })).toBeChecked();
+  await page.getByRole("checkbox", { name: /Classic/ }).uncheck();
+  // With 30 words, Custom can be played on its own, but not unticked as the only list.
+  await expect(page.getByRole("checkbox", { name: /Custom/ })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.locator(".toolbar").getByRole("button", { name: "New game" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  const dealt = (await saved(page)).words;
+  expect(dealt).toHaveLength(25);
+  expect(dealt.every((w) => words.includes(w))).toBe(true);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Options" }).click();
+  await expect(page.getByRole("checkbox", { name: /Custom/ })).toBeChecked();
+  await expect(page.locator(".options__list", { hasText: "Custom" })).toContainText("30 words");
+  await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("dialog", { name: "Custom words" }).getByRole("textbox")).toHaveValue(words.join("\n"));
+});
+
+test("custom words: fewer than 25 are played with Classic, and clearing them goes back to Classic", async ({ page }) => {
+  await startGame(page);
+  await page.getByRole("button", { name: "Options" }).click();
+  await page.getByRole("button", { name: "+ Add your own words" }).click();
+  const dialog = page.getByRole("dialog", { name: "Custom words" });
+  // From a file, with a word too long to fit a card.
+  await dialog.locator("input[type=file]").setInputFiles({
+    name: "words.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("durian\nkaya toast\nmerlion\nsupercalifragilistic\n"),
+  });
+  await expect(dialog.getByRole("textbox")).toHaveValue(/durian\nkaya toast/);
+  await expect(dialog).toContainText("3 words");
+  await expect(dialog).toContainText("Over 16 letters, left out: supercalifragilistic");
+  await dialog.getByRole("button", { name: "Save" }).click();
+
+  await page.getByRole("button", { name: "Options" }).click();
+  const classic = page.getByRole("checkbox", { name: /Classic/ });
+  await expect(page.getByRole("checkbox", { name: /Custom/ })).toBeChecked();
+  await expect(classic).toBeChecked();
+  await expect(classic).toBeDisabled(); // 3 words alone can't fill a board
+  await page.keyboard.press("Escape");
+  await page.locator(".toolbar").getByRole("button", { name: "New game" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  const { words: classicWords } = await import("../src/words/classic");
+  expect((await saved(page)).words.every((w) => classicWords.includes(w) || ["durian", "kaya toast", "merlion"].includes(w))).toBe(true);
+
+  // Cleared: Custom goes back to an Add link, and Classic is left.
+  await page.getByRole("button", { name: "Options" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await dialog.getByRole("button", { name: "Clear" }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Options" }).click();
+  await expect(page.getByRole("button", { name: "+ Add your own words" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /Custom/ })).toHaveCount(0);
+  await expect(classic).toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem("callsign:custom:v1"))).toBeNull();
+});
+
+test("custom words: Cancel keeps the words as they were", async ({ page }) => {
+  await startGame(page);
+  await page.getByRole("button", { name: "Options" }).click();
+  await page.getByRole("button", { name: "+ Add your own words" }).click();
+  const dialog = page.getByRole("dialog", { name: "Custom words" });
+  await dialog.getByRole("textbox").fill("durian");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Options" }).click();
+  await expect(page.getByRole("button", { name: "+ Add your own words" })).toBeVisible();
+});
