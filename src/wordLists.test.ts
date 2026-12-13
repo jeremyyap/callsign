@@ -37,8 +37,10 @@ describe("word lists", () => {
   it("combine without repeats when more than one is chosen", () => {
     const both = wordsFrom(["classic", "duet"]);
     expect(new Set(both).size).toBe(both.length);
-    // Only "dwarf" is in both lists.
-    expect(both.length).toBe(list("classic").length + list("duet").length - 1);
+    // No word is in both lists.
+    expect(both.length).toBe(list("classic").length + list("duet").length);
+    // A word in two lists is dealt once: "ninja" is in Classic and in these custom words.
+    expect(wordsFrom(["classic", "custom"], ["ninja"])).toEqual([...list("classic")]);
     expect(wordsFrom(["duet"])).toEqual([...list("duet")]);
     expect(wordsFrom(["classic", "duet", "singapore"]).length).toBe(both.length + list("singapore").length);
   });
