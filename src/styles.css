@@ -259,9 +259,10 @@ body::after {
 }
 
 /* The word is sized to the card. Firefox ignores container-type on a <button>,
-   so the container is this inner element instead. Special Elite's capitals are 0.5 to 0.7em
-   wide, about 0.6em in real words, so 14cqi fits 11 letters to a line. Longer words (--len,
-   letters and spaces) shrink to stay on one line, allowing 0.62em a letter. */
+   so the container is this inner element instead. Longer words shrink to stay on one line:
+   --len is the word's length, and no letter is wider than 0.7em (M), so up to 10 letters fit
+   at full size. geometricPrecision keeps letters their true widths: otherwise Chrome rounds
+   each one to whole pixels at small sizes, which can make a word a few percent wider. */
 .card__face {
   container-type: inline-size;
   width: 100%;
@@ -270,7 +271,8 @@ body::after {
 .card__word {
   display: block;
   font-family: var(--font-type);
-  font-size: min(14cqi, 100cqi / (var(--len, 1) * 0.62));
+  font-size: min(14cqi, 100cqi / (var(--len, 1) * 0.7));
+  text-rendering: geometricPrecision;
   line-height: 1.05;
   text-transform: uppercase;
   text-align: center;

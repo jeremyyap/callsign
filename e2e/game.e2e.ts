@@ -423,8 +423,8 @@ test("the ☰ button is the same height as the other buttons at every screen siz
 });
 
 test("long words shrink to stay on one line, and short ones keep the full size", async ({ page }) => {
-  const long = ["botanic gardens", "congratulations", "internationalization", "stethoscope", "pasar malam"];
-  const words = [...long, ...Array.from({ length: 20 }, (_, i) => `w${i}`)];
+  const long = ["botanic gardens", "congratulations", "announcement", "mmmmmmmmmmmm", "wwwwwwwwwwwwwwww", "skyscraper", "pasar malam"];
+  const words = [...long, ...Array.from({ length: 25 - long.length }, (_, i) => `w${i}`)];
   const map = [ASSASSIN, ...Array(9).fill(RED), ...Array(8).fill(BLUE), ...Array(7).fill(NEUTRAL)];
   const board = { words, map, revealed: Array(25).fill(false), covered: Array(25).fill(false), turn: RED };
   await page.addInitScript((b) => localStorage.setItem("codenames:board:v1", b), JSON.stringify(board));
@@ -439,10 +439,10 @@ test("long words shrink to stay on one line, and short ones keep the full size",
       }),
     );
     for (const { word, lines } of sizes) expect(lines, `${word} at ${width}×${height}`).toBe(1);
-    // Up to 11 letters is the full size; longer words are smaller.
+    // Up to 10 letters is the full size; longer words are smaller.
     const size = (word: string) => sizes.find((s) => s.word === word)!.size;
-    expect(size("stethoscope")).toBeCloseTo(size("w0"), 1);
-    expect(size("botanic gardens")).toBeLessThan(size("stethoscope"));
+    expect(size("skyscraper")).toBeCloseTo(size("w0"), 1);
+    expect(size("announcement")).toBeLessThan(size("skyscraper"));
   }
 });
 
