@@ -646,6 +646,8 @@ body::after {
 
 .tally__team {
   display: inline-flex;
+  /* Never squeezed, so the two counts stay the same width; the turn label gives way. */
+  flex-shrink: 0;
   align-items: baseline;
   gap: 0.45rem;
   padding: 0.4rem 0.7rem 0.3rem;
@@ -659,18 +661,22 @@ body::after {
 
 .tally__count {
   font-size: 1.6rem;
+  /* Every count takes the same room, so "9" and "8" make the same width. */
+  min-width: 1ch;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
+/* Both symbols get the same width, the fedora's, so the two counts match: the narrower
+   magnifying glass sits in the middle of its space. */
 .tally__symbol {
   align-self: center;
-  height: 1.35rem;
-  width: auto;
-  aspect-ratio: 1;
+  width: 2.4rem;
+  height: 1.45rem;
   color: var(--paper);
 }
 
 .tally__team.agent-red .tally__symbol {
-  aspect-ratio: 2;
   height: 1.2rem;
 }
 
@@ -942,6 +948,20 @@ body::after {
   .button--menu svg {
     width: 1.05rem;
     height: 1.05rem;
+  }
+
+  .tally__team {
+    gap: 0.3rem;
+    padding: 0.35rem 0.5rem 0.25rem;
+  }
+
+  .tally__symbol {
+    width: 1.9rem;
+    height: 1.15rem;
+  }
+
+  .tally__team.agent-red .tally__symbol {
+    height: 0.95rem;
   }
 }
 

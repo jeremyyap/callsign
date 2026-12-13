@@ -361,3 +361,16 @@ test("the handlers' page turns away a mistyped code", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("That map code doesn't work");
   await expect(page.locator(".keycard__cell .card__ink")).toHaveCount(0);
 });
+
+test("the two team counts are the same width, on a computer and on a phone", async ({ page }) => {
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("./");
+    // Layout widths, not on-screen ones, which the turn's pulse briefly scales up.
+    const widths = await page
+      .locator(".tally__team")
+      .evaluateAll((teams) => teams.map((t) => (t as HTMLElement).offsetWidth));
+    expect(widths[0], `at ${width}px`).toBe(widths[1]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  }
+});
