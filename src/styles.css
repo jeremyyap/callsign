@@ -1011,6 +1011,144 @@ body::after {
   }
 }
 
+/* ---------- A phone turned sideways (or any short, wide window) ----------
+   Stacked, the top row and the team counts would leave the board a strip in the middle. So the
+   board takes the full height on the right, and a sidebar on the left holds the top row above
+   and the team counts and End turn below. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #root {
+    --sidebar: 12.5rem;
+    --pad: 0.75rem;
+    --board-width: min(
+      calc(100vw - var(--sidebar) - 1.25rem - 2 * var(--pad)),
+      calc((100dvh - 2 * var(--pad)) * 1.55)
+    );
+    display: grid;
+    grid-template-columns: var(--sidebar) var(--board-width);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "toolbar board"
+      ".       board"
+      "tally   board";
+    justify-content: center;
+    align-content: center;
+    gap: 0.75rem 1.25rem;
+    height: 100dvh;
+    min-height: 0;
+    padding: var(--pad);
+  }
+
+  #root > .toolbar {
+    grid-area: toolbar;
+    width: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  #root > .board {
+    grid-area: board;
+    align-self: center;
+  }
+
+  /* Counts side by side, each with its turn label underneath, and End turn below them. */
+  #root > .tally {
+    grid-area: tally;
+    width: auto;
+    margin: 0;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "red blue"
+      "end end";
+    align-items: start;
+    row-gap: 0.75rem;
+  }
+
+  .tally__side {
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .tally__side--red {
+    grid-area: red;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+  }
+
+  .tally__side--blue {
+    grid-area: blue;
+  }
+
+  .tally > .button {
+    grid-area: end;
+    justify-self: center;
+  }
+
+  .tally__turn {
+    font-size: 1rem;
+  }
+
+  /* The options open beside the sidebar, over the board, with room to scroll. */
+  .options__panel {
+    position: fixed;
+    top: var(--pad);
+    left: calc(var(--sidebar) + 1.25rem + var(--pad));
+    right: auto;
+    max-height: calc(100dvh - 2 * var(--pad));
+    overflow-y: auto;
+  }
+
+  .options__panel::before {
+    display: none;
+  }
+
+  /* The handlers' map popup: QR code on the left, the words on the right, so it fits the
+     screen's height. */
+  .dossier.dossier--handler {
+    width: min(92vw, 40rem);
+  }
+
+  .dossier--handler .dossier__body {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 1.5rem;
+    align-items: center;
+    padding: 1rem 1.5rem;
+  }
+
+  .dossier--handler .dossier__body > * {
+    grid-column: 2;
+  }
+
+  .dossier--handler .qr {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    width: min(12rem, 100dvh - 6rem);
+    margin: 0;
+  }
+
+  .dossier--handler .dossier__stamp {
+    justify-self: center;
+  }
+
+  .dossier--handler .dossier__title {
+    font-size: 1.8rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .dossier--handler .dossier__body p {
+    margin-bottom: 0.5rem;
+  }
+
+  .dossier--handler .map-code {
+    font-size: 1.6rem;
+  }
+
+  .dossier--handler .dossier__body > .button {
+    justify-self: center;
+  }
+}
+
 /* ---------- Dialogs: the handlers' map, the rules, and "are you sure?" ---------- */
 /* A dossier slides up and settles as if dropped on the desk, and slips away when closed.
    @starting-style gives the opening animation; allow-discrete keeps a closing dialog on screen

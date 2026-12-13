@@ -21,7 +21,7 @@ export default function HandlerDialog({ code, open, onClose }: Props) {
   return (
     <dialog
       ref={ref}
-      className="dossier"
+      className="dossier dossier--handler"
       aria-labelledby="dossier-title"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}

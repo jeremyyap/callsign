@@ -389,3 +389,23 @@ test("the two team counts are the same width, on a computer and on a phone", asy
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
 });
+
+test("a phone turned sideways: the board fills the height, with everything else beside it", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("./");
+  // The handlers' map fits without scrolling.
+  const dialog = page.getByRole("dialog", { name: "Handlers' map" });
+  await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate((d) => d.scrollHeight <= d.clientHeight)).toBe(true);
+  await page.getByRole("button", { name: "Close" }).click();
+
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  const [toolbar, board, tally] = [await box(".toolbar"), await box(".board"), await box(".tally")];
+  expect(board.width).toBeGreaterThan(844 / 2);
+  // The top row and the counts are in a column to the left of the board.
+  expect(toolbar.x + toolbar.width).toBeLessThan(board.x);
+  expect(tally.x + tally.width).toBeLessThan(board.x);
+  // Nothing hangs off the screen.
+  expect(tally.y + tally.height).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
+});
