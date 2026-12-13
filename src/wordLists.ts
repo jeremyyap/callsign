@@ -1,15 +1,17 @@
 import { words as classic } from "./words/classic";
 import { words as duet } from "./words/duet";
+import { words as singapore } from "./words/singapore";
 
 // The word lists a board can be drawn from, and which ones the players have chosen.
 
-export type WordListId = "classic" | "duet";
+export type WordListId = "classic" | "duet" | "singapore";
 
 export type WordList = { id: WordListId; name: string; words: readonly string[] };
 
 export const wordLists: readonly WordList[] = [
   { id: "classic", name: "Classic", words: classic },
   { id: "duet", name: "Duet", words: duet },
+  { id: "singapore", name: "Singapore", words: singapore },
 ];
 
 export const DEFAULT_LISTS: readonly WordListId[] = ["classic"];

@@ -53,7 +53,8 @@ installs them (here it was only `libasound2`).
 - `src/words/` holds the word lists a board can be drawn from: `classic.ts`, the original
   game's 400 words, and `duet.ts`, Codenames: Duet's 400, with three words changed (copied from
   [sagelga/codenames](https://github.com/sagelga/codenames), which credits a list on
-  BoardGameGeek). `src/wordLists.ts` names them and saves which ones the players have ticked
+  BoardGameGeek), and `singapore.ts`, our own list of 100 words from Singapore and nearby.
+  `src/wordLists.ts` names them and saves which ones the players have ticked
   in the ☰ menu; a new board draws 25 words from those, without repeats.
 
 ## Deploy
