@@ -421,3 +421,27 @@ test("the ☰ button is the same height as the other buttons at every screen siz
     expect(new Set(heights).size, `at ${width}×${height}: ${heights}`).toBe(1);
   }
 });
+
+test("long words shrink to stay on one line, and short ones keep the full size", async ({ page }) => {
+  const long = ["botanic gardens", "congratulations", "internationalization", "stethoscope", "pasar malam"];
+  const words = [...long, ...Array.from({ length: 20 }, (_, i) => `w${i}`)];
+  const map = [ASSASSIN, ...Array(9).fill(RED), ...Array(8).fill(BLUE), ...Array(7).fill(NEUTRAL)];
+  const board = { words, map, revealed: Array(25).fill(false), covered: Array(25).fill(false), turn: RED };
+  await page.addInitScript((b) => localStorage.setItem("codenames:board:v1", b), JSON.stringify(board));
+  for (const [width, height] of [[1280, 800], [844, 390], [375, 812]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("./");
+    const sizes = await page.locator(".card__word").evaluateAll((els) =>
+      els.map((e) => {
+        const style = getComputedStyle(e);
+        const lines = Math.round(e.getBoundingClientRect().height / parseFloat(style.lineHeight));
+        return { word: e.textContent, lines, size: parseFloat(style.fontSize) };
+      }),
+    );
+    for (const { word, lines } of sizes) expect(lines, `${word} at ${width}×${height}`).toBe(1);
+    // Up to 11 letters is the full size; longer words are smaller.
+    const size = (word: string) => sizes.find((s) => s.word === word)!.size;
+    expect(size("stethoscope")).toBeCloseTo(size("w0"), 1);
+    expect(size("botanic gardens")).toBeLessThan(size("stethoscope"));
+  }
+});

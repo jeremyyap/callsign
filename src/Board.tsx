@@ -228,7 +228,9 @@ export default function Board() {
                 </>
               )}
               <span className="card__face">
-                <span className="card__word">{word}</span>
+                <span className="card__word" style={{ "--len": word.length } as CSSProperties}>
+                  {word}
+                </span>
               </span>
             </button>
           );
