@@ -31,10 +31,10 @@ export default function HandlerDialog({ code, open, onClose }: Props) {
         <h2 id="dossier-title" className="dossier__title">
           Handlers' map
         </h2>
-        <p>Handlers only. Scan this code on your phone:</p>
+        <p>Handlers only. Scan with your phone:</p>
         <QrCode text={handlerLink(code)} label="QR code linking to the handlers' map" />
         <p>
-          Or go to <span className="page-name">{pageName}</span> and enter the map code:
+          Or go to <span className="page-name">{pageName}</span> and enter:
         </p>
         <p className="map-code">{formatCode(code)}</p>
         <button type="button" className="button" onClick={onClose}>
