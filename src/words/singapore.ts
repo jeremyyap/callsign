@@ -1,4 +1,4 @@
-// Singapore: our own list of 100 words from Singapore and nearby, chosen for players here.
+// Singapore: our own list of words from Singapore and nearby, chosen for players here.
 export const words: readonly string[] = [
   'aircon',
   'arrow',

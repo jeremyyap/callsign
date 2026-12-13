@@ -308,20 +308,25 @@ test("word lists: the next new game draws from the lists ticked, and one always 
   await expect(page.getByRole("checkbox", { name: /Classic/ })).not.toBeChecked();
 });
 
-test("word lists: Singapore can be played on its own", async ({ page }) => {
-  await startGame(page);
-  await page.getByRole("button", { name: "Options" }).click();
-  await page.getByRole("checkbox", { name: /Singapore/ }).check();
-  await page.getByRole("checkbox", { name: /Classic/ }).uncheck();
-  await page.keyboard.press("Escape");
-  await page.locator(".toolbar").getByRole("button", { name: "New game" }).click();
-  await page.getByRole("button", { name: "Close" }).click();
+for (const [name, load] of [
+  ["Singapore", () => import("../src/words/singapore")],
+  ["Technology", () => import("../src/words/technology")],
+] as const) {
+  test(`word lists: ${name} can be played on its own`, async ({ page }) => {
+    await startGame(page);
+    await page.getByRole("button", { name: "Options" }).click();
+    await page.getByRole("checkbox", { name: new RegExp(name) }).check();
+    await page.getByRole("checkbox", { name: /Classic/ }).uncheck();
+    await page.keyboard.press("Escape");
+    await page.locator(".toolbar").getByRole("button", { name: "New game" }).click();
+    await page.getByRole("button", { name: "Close" }).click();
 
-  const { words: singapore } = await import("../src/words/singapore");
-  const dealt = (await saved(page)).words;
-  expect(dealt).toHaveLength(25);
-  expect(dealt.every((w) => singapore.includes(w))).toBe(true);
-});
+    const { words } = await load();
+    const dealt = (await saved(page)).words;
+    expect(dealt).toHaveLength(25);
+    expect(dealt.every((w) => words.includes(w))).toBe(true);
+  });
+}
 
 test("the options menu: Sound remembers its setting, and the menu closes when you're done", async ({ page }) => {
   await startGame(page);

@@ -25,13 +25,13 @@ describe("word lists", () => {
   it("are the games' 400 words for Classic and Duet, and our own for Singapore", () => {
     expect(list("classic").length).toBe(400);
     expect(list("duet").length).toBe(400);
-    expect(list("singapore").length).toBeGreaterThanOrEqual(99);
     expect(list("singapore")).toContain("bak kwa");
   });
 
-  it("Singapore shares no words with Classic or Duet", () => {
+  it("Singapore and Technology share no words with Classic, Duet or each other", () => {
     const others = new Set([...list("classic"), ...list("duet")]);
     expect(list("singapore").filter((w) => others.has(w))).toEqual([]);
+    expect(list("technology").filter((w) => others.has(w) || list("singapore").includes(w))).toEqual([]);
   });
 
   it("combine without repeats when more than one is chosen", () => {

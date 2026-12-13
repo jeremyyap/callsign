@@ -2,11 +2,12 @@ import { BOARD_SIZE } from "./game";
 import { words as classic } from "./words/classic";
 import { words as duet } from "./words/duet";
 import { words as singapore } from "./words/singapore";
+import { words as technology } from "./words/technology";
 
 // The word lists a board can be drawn from, and which ones the players have chosen. Besides
 // the built-in lists there is Custom, the players' own words, kept on this device only.
 
-export type WordListId = "classic" | "duet" | "singapore" | "custom";
+export type WordListId = "classic" | "duet" | "singapore" | "technology" | "custom";
 
 export type WordList = { id: WordListId; name: string; words: readonly string[] };
 
@@ -15,6 +16,7 @@ export const wordLists: readonly WordList[] = [
   { id: "classic", name: "Classic", words: classic },
   { id: "duet", name: "Duet", words: duet },
   { id: "singapore", name: "Singapore", words: singapore },
+  { id: "technology", name: "Technology", words: technology },
 ];
 
 /** The built-in lists, then Custom with these words (there may be none yet). */
