@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 // An optional clock for the current turn. It counts up, to show how long a turn is taking, not
 // down: there's no time limit, and nobody is rushed.
 
+// Keeps its old name (from when the game was called Codenames), so saved games and
+// settings carry over.
 const STORAGE_KEY = "codenames:timer:v1";
 
 export const loadTimerOn = (): boolean => {

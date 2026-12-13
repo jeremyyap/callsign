@@ -1,7 +1,9 @@
-# Codenames
+# Callsign
 
-A board for playing [Codenames](https://czechgames.com/en/codenames/) on one shared screen,
-served at [jeremyy.dev/codenames](https://jeremyy.dev/codenames/).
+A spy word game for two teams, played on one shared screen, served at
+[jeremyy.dev/callsign](https://jeremyy.dev/callsign/). Inspired by
+[Codenames](https://czechgames.com/en/codenames/) by Vlaada Chvátil; not affiliated with Czech
+Games Edition.
 Built with React, TypeScript and Vite, and deployed to GitHub Pages.
 
 ## How to play
@@ -9,7 +11,7 @@ Built with React, TypeScript and Vite, and deployed to GitHub Pages.
 You still need people to give the clues; this replaces the cards and the key card.
 
 1. Open the board on a screen everyone can see. Split into two teams and choose a spymaster for each.
-2. Spymasters scan the QR code (or open `jeremyy.dev/codenames/spymaster` and enter the map code)
+2. Spymasters scan the QR code (or open `jeremyy.dev/callsign/spymaster` and enter the map code)
    to see the key card on their phones. The lights around the edge show which team starts.
 3. Play by the usual rules. When an operative picks a word, click its card to reveal who it is.
 4. **Show all** reveals every card at the end. **New game** deals a new board and map.
@@ -20,7 +22,7 @@ Needs Node 26, the version in `.node-version`, which nodenv and the deploy workf
 
 ```bash
 npm install
-npm run dev       # dev server at http://localhost:5173/codenames/
+npm run dev       # dev server at http://localhost:5173/callsign/
 npm test          # unit tests: game rules, map codes, board state
 npm run test:e2e  # browser tests: plays the app in headless Chromium
 npm run build     # production build in dist/
@@ -58,5 +60,8 @@ installs them (here it was only `libasound2`).
 
 Every push to `main` runs `.github/workflows/deploy.yml`, which tests, builds the site and
 publishes `dist/` to GitHub Pages. In the repo's **Settings → Pages**, **Source** must be set
-to **GitHub Actions**. `vite.config.ts` uses `base: "/codenames/"` because this is a project
+to **GitHub Actions**. `vite.config.ts` uses `base: "/callsign/"` because this is a project
 site under the `jeremyy.dev` user site.
+
+The game used to be called Codenames. Saved games and settings keep their `codenames:`
+storage keys, so they carry over.

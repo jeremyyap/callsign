@@ -1142,6 +1142,13 @@ body::after {
   margin-bottom: 0.25rem;
 }
 
+.dossier__body .rules .rules__credit {
+  margin-top: 1.25rem;
+  font-size: 0.8rem;
+  color: #5a5446;
+  text-align: center;
+}
+
 .dossier__actions {
   display: flex;
   justify-content: center;

@@ -83,6 +83,10 @@ export default function RulesDialog({ open, onClose }: Props) {
 
           <h3>Winning</h3>
           <p>The first team to have all its agents found wins, even if the other team found the last one by mistake.</p>
+
+          <p className="rules__credit">
+            Inspired by <i>Codenames</i> by Vlaada Chvátil. Not affiliated with Czech Games Edition.
+          </p>
         </div>
 
         <button type="button" className="button" onClick={onClose}>

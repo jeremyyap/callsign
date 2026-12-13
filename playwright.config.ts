@@ -12,13 +12,13 @@ export default defineConfig({
   fullyParallel: true,
   reporter: "list",
   use: {
-    baseURL: `http://localhost:${PORT}/codenames/`,
+    baseURL: `http://localhost:${PORT}/callsign/`,
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `npx vite --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/codenames/`,
+    url: `http://localhost:${PORT}/callsign/`,
     reuseExistingServer: false,
   },
 });

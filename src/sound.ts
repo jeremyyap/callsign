@@ -1,6 +1,8 @@
 // Noir sound effects, synthesised with Web Audio so there are no files to load.
 // Off by default; the choice is remembered on this device.
 
+// Keeps its old name (from when the game was called Codenames), so saved games and
+// settings carry over.
 const STORAGE_KEY = "codenames:sound:v1";
 
 export const loadSoundOn = (): boolean => {

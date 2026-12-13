@@ -113,6 +113,8 @@ export function showAll(board: BoardState): BoardState {
 
 // ---------- Saving, so a refresh doesn't lose the game ----------
 
+// Keeps its old name (from when the game was called Codenames), so saved games and
+// settings carry over.
 const STORAGE_KEY = "codenames:board:v1";
 
 const isFlags = (x: unknown): x is boolean[] =>

@@ -173,7 +173,7 @@ export default function Board() {
   return (
     <>
       <header className="toolbar">
-        <h1 className="wordmark">Codenames</h1>
+        <h1 className="wordmark">Callsign</h1>
         <div className="toolbar__buttons">
           <button type="button" className="button button--accent" onClick={() => setDialogOpen(true)}>
             Spymasters
@@ -203,7 +203,7 @@ export default function Board() {
         </div>
       </header>
 
-      <main className={outcome ? "board board--over" : "board"} aria-label="Codenames">
+      <main className={outcome ? "board board--over" : "board"} aria-label="Callsign">
         {board.words.map((word, i) => {
           const agent = board.map[i];
           const revealed = board.revealed[i];

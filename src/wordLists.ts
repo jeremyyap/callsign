@@ -21,6 +21,8 @@ export function wordsFrom(ids: readonly WordListId[]): string[] {
 
 // ---------- Saving the choice ----------
 
+// Keeps its old name (from when the game was called Codenames), so saved games and
+// settings carry over.
 const STORAGE_KEY = "codenames:wordlists:v1";
 
 /** The chosen lists: at least one, known ones only, in the order they're listed. */
