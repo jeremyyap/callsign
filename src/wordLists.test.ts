@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { BOARD_SIZE } from "./game";
 import {
   DEFAULT_LISTS,
+  DEFAULT_THEME_RANGE,
+  dealWords,
+  mixesThemes,
+  parseThemeRange,
   MAX_CUSTOM_WORDS,
   cleanWords,
   fitLists,
@@ -120,5 +124,82 @@ describe("a choice of lists that can deal a board", () => {
     expect(parseWordLists(JSON.stringify(["custom"]), custom)).toEqual(["custom"]);
     expect(parseWordLists(JSON.stringify(["custom"]), ["a"])).toEqual(["classic", "custom"]);
     expect(parseWordLists(JSON.stringify(["custom", "duet"]), [])).toEqual(["duet"]);
+  });
+});
+
+/** A repeatable stand-in for Math.random (mulberry32). */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+  };
+}
+
+describe("theme words", () => {
+  const count = (words: string[], id: string) => words.filter((w) => list(id).includes(w)).length;
+
+  it("mix in only when a base list and a theme list are both ticked", () => {
+    expect(mixesThemes(["classic", "technology"], [])).toBe(true);
+    expect(mixesThemes(["classic", "duet"], [])).toBe(false);
+    expect(mixesThemes(["singapore", "technology"], [])).toBe(false);
+    expect(mixesThemes(["classic", "custom"], ["durian"])).toBe(true);
+    expect(mixesThemes(["classic", "custom"], [])).toBe(false);
+  });
+
+  it("number from min to max on each board, the rest from the base lists", () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const words = dealWords(["classic", "technology"], [], { min: 5, max: 10 }, seeded(seed));
+      expect(new Set(words).size).toBe(25);
+      const themed = count(words, "technology");
+      expect(themed).toBeGreaterThanOrEqual(5);
+      expect(themed).toBeLessThanOrEqual(10);
+      expect(count(words, "classic")).toBe(25 - themed);
+      seen.add(themed);
+    }
+    expect([...seen].sort((a, b) => a - b)).toEqual([5, 6, 7, 8, 9, 10]);
+  });
+
+  it("can be an exact number, none, or a whole board", () => {
+    expect(count(dealWords(["duet", "singapore"], [], { min: 8, max: 8 }, seeded(3)), "singapore")).toBe(8);
+    expect(count(dealWords(["duet", "singapore"], [], { min: 0, max: 0 }, seeded(3)), "singapore")).toBe(0);
+    expect(count(dealWords(["duet", "singapore"], [], { min: 25, max: 25 }, seeded(3)), "singapore")).toBe(25);
+  });
+
+  it("come from each theme list about as often, however long it is", () => {
+    const custom = Array.from({ length: 20 }, (_, i) => `joke ${i}`);
+    let fromCustom = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const words = dealWords(["classic", "technology", "custom"], custom, { min: 10, max: 10 }, seeded(seed));
+      fromCustom += words.filter((w) => custom.includes(w)).length;
+    }
+    // 10 a board, half from each list: about 1,000 of 2,000.
+    expect(fromCustom).toBeGreaterThan(850);
+    expect(fromCustom).toBeLessThan(1150);
+  });
+
+  it("take all of a short list, then make up the number from the others and the base", () => {
+    const words = dealWords(["classic", "custom"], ["durian", "kaya"], { min: 10, max: 10 }, seeded(5));
+    expect(words).toHaveLength(25);
+    expect(words).toEqual(expect.arrayContaining(["durian", "kaya"]));
+    expect(words.filter((w) => list("classic").includes(w))).toHaveLength(23);
+  });
+
+  it("aren't counted out when only base lists, or only theme lists, are ticked", () => {
+    for (const ids of [["classic", "duet"], ["singapore", "technology"]] as const) {
+      const words = dealWords(ids, [], { min: 25, max: 25 }, seeded(9));
+      expect(new Set(words).size).toBe(25);
+      expect(words.every((w) => ids.some((id) => list(id).includes(w)))).toBe(true);
+    }
+  });
+
+  it("are a saved range from 0 to 25, or the default 5 to 10", () => {
+    expect(DEFAULT_THEME_RANGE).toEqual({ min: 5, max: 10 });
+    expect(parseThemeRange(JSON.stringify({ min: 0, max: 25 }))).toEqual({ min: 0, max: 25 });
+    for (const saved of [null, "not json", "{}", JSON.stringify({ min: 8, max: 3 }), JSON.stringify({ min: -1, max: 3 }), JSON.stringify({ min: 2.5, max: 3 })]) {
+      expect(parseThemeRange(saved), String(saved)).toEqual({ min: 5, max: 10 });
+    }
   });
 });

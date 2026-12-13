@@ -61,6 +61,10 @@ installs them (here it was only `libasound2`).
   pasted or loaded from a text file: up to 1,000 words of up to 16 letters each. They make
   a fourth list, Custom, saved in this browser only. If the ticked lists have fewer than 25
   words between them, Classic is ticked as well.
+- Classic and Duet are base lists; Singapore, Technology and Custom are themes. With both
+  kinds ticked, the ☰ menu's **Theme words** range (5 to 10 by default) sets how many theme
+  words a board gets, each from a theme list picked at random; the rest come from the base
+  lists (`dealWords` in `src/wordLists.ts`).
 
 ## Deploy
 

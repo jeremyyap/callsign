@@ -7,12 +7,15 @@ import RulesDialog from "./components/RulesDialog";
 import TurnTimer, { loadTimerOn, saveTimerOn } from "./components/TurnTimer";
 import OptionsMenu from "./components/OptionsMenu";
 import {
+  dealWords,
   fitLists,
   loadCustomWords,
+  loadThemeRange,
   loadWordLists,
   saveCustomWords,
+  saveThemeRange,
   saveWordLists,
-  wordsFrom,
+  type ThemeRange,
   type WordListId,
 } from "./wordLists";
 import CustomWordsDialog from "./components/CustomWordsDialog";
@@ -70,7 +73,14 @@ export default function Board() {
     chooseLists(fitLists(wanted, words));
     setCustomOpen(false);
   };
-  const [board, setBoard] = useState(() => saved ?? newBoard(wordsFrom(lists, custom)));
+  // How many theme words each board gets, when they're mixed into Classic or Duet.
+  const [themeRange, setThemeRange] = useState(loadThemeRange);
+  const chooseThemeRange = (range: ThemeRange) => {
+    setThemeRange(range);
+    saveThemeRange(range);
+  };
+  const deal = () => newBoard(dealWords(lists, custom, themeRange));
+  const [board, setBoard] = useState(() => saved ?? deal());
   const code = useMemo(() => encodeMap(board.map), [board.map]);
   const { left, outcome } = status(board);
   const turnName = teamNames[board.turn];
@@ -151,7 +161,7 @@ export default function Board() {
   };
 
   const startNewGame = () => {
-    change(() => newBoard(wordsFrom(lists, custom)));
+    change(deal);
     setFlips({});
     setDialogOpen(true);
   };
@@ -221,6 +231,8 @@ export default function Board() {
             onLists={chooseLists}
             custom={custom}
             onEditCustom={() => setCustomOpen(true)}
+            themeRange={themeRange}
+            onThemeRange={chooseThemeRange}
           />
         </div>
       </header>

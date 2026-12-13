@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { BOARD_SIZE } from "../game";
-import { allLists, wordsFrom, type WordListId } from "../wordLists";
+import { allLists, mixesThemes, wordsFrom, type ThemeRange, type WordListId } from "../wordLists";
 
 type Props = {
   soundOn: boolean;
@@ -12,6 +12,8 @@ type Props = {
   onLists: (ids: WordListId[]) => void;
   custom: readonly string[];
   onEditCustom: () => void;
+  themeRange: ThemeRange;
+  onThemeRange: (range: ThemeRange) => void;
 };
 
 /**
@@ -28,6 +30,8 @@ export default function OptionsMenu({
   onLists,
   custom,
   onEditCustom,
+  themeRange,
+  onThemeRange,
 }: Props) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -116,6 +120,7 @@ export default function OptionsMenu({
                 </div>
               );
             })}
+            {mixesThemes(lists, custom) && <ThemeWords range={themeRange} onChange={onThemeRange} />}
             <p className="options__note">From the next new game</p>
           </fieldset>
           <button
@@ -153,6 +158,43 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
         <span className={on ? "" : "switch__set"}>Off</span>
         <span className={on ? "switch__set" : ""}>On</span>
       </button>
+    </div>
+  );
+}
+
+/**
+ * How many words from the theme lists (Singapore, Technology, Custom) each board gets, mixed
+ * into Classic or Duet: two handles on one track, for the fewest and the most.
+ */
+function ThemeWords({ range, onChange }: { range: ThemeRange; onChange: (range: ThemeRange) => void }) {
+  const labelId = useId();
+  const { min, max } = range;
+  return (
+    <div className="options__theme" role="group" aria-labelledby={labelId}>
+      <div className="options__theme-head">
+        <span id={labelId}>Theme words</span>
+        <span className="options__count">{min === max ? min : `${min} to ${max}`} a board</span>
+      </div>
+      <div className="range" style={{ "--lo": min / BOARD_SIZE, "--hi": max / BOARD_SIZE } as CSSProperties}>
+        <input
+          type="range"
+          min={0}
+          max={BOARD_SIZE}
+          value={min}
+          aria-label="Fewest theme words"
+          // When the handles meet, the one that can still move is on top.
+          className={min === max && min > BOARD_SIZE / 2 ? "range__top" : undefined}
+          onChange={(e) => onChange({ min: Math.min(Number(e.target.value), max), max })}
+        />
+        <input
+          type="range"
+          min={0}
+          max={BOARD_SIZE}
+          value={max}
+          aria-label="Most theme words"
+          onChange={(e) => onChange({ min, max: Math.max(Number(e.target.value), min) })}
+        />
+      </div>
     </div>
   );
 }

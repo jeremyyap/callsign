@@ -535,3 +535,34 @@ test("custom words: Cancel keeps the words as they were", async ({ page }) => {
   await page.getByRole("button", { name: "Options" }).click();
   await expect(page.getByRole("button", { name: "+ Add your own words" })).toBeVisible();
 });
+
+test("theme words: shown once a theme list is ticked with Classic or Duet, and a board gets that many", async ({ page }) => {
+  await startGame(page);
+  await page.getByRole("button", { name: "Options" }).click();
+  const fewest = page.getByRole("slider", { name: "Fewest theme words" });
+  const most = page.getByRole("slider", { name: "Most theme words" });
+  await expect(fewest).toHaveCount(0); // only Classic
+
+  await page.getByRole("checkbox", { name: /Technology/ }).check();
+  await expect(page.getByRole("group", { name: "Theme words" })).toContainText("5 to 10 a board");
+  // Both handles on 8: exactly 8 a board. The fewest can't pass the most.
+  await most.focus();
+  for (let i = 0; i < 2; i++) await page.keyboard.press("ArrowLeft");
+  await fewest.focus();
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("group", { name: "Theme words" })).toContainText("8 a board");
+  await expect(fewest).toHaveValue("8");
+
+  await page.keyboard.press("Escape");
+  await page.locator(".toolbar").getByRole("button", { name: "New game" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  const { words: technology } = await import("../src/words/technology");
+  expect((await saved(page)).words.filter((w) => technology.includes(w))).toHaveLength(8);
+
+  // Remembered after a refresh; hidden again with Technology unticked.
+  await page.reload();
+  await page.getByRole("button", { name: "Options" }).click();
+  await expect(most).toHaveValue("8");
+  await page.getByRole("checkbox", { name: /Technology/ }).uncheck();
+  await expect(fewest).toHaveCount(0);
+});

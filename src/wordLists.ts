@@ -45,6 +45,90 @@ export function fitLists(ids: readonly WordListId[], custom: readonly string[]):
     .filter((id) => id === "classic" || chosen.includes(id));
 }
 
+// ---------- Theme words ----------
+
+/** Classic and Duet make up most of a board; the other lists are themes mixed in. */
+export const BASE_LISTS: readonly WordListId[] = ["classic", "duet"];
+export const isTheme = (id: WordListId) => !BASE_LISTS.includes(id);
+
+/** How many theme words a board gets: a number from min to max, both included. */
+export type ThemeRange = { min: number; max: number };
+export const DEFAULT_THEME_RANGE: ThemeRange = { min: 5, max: 10 };
+
+/** Whether these lists mix theme words into a base list, which is when the range applies. */
+export function mixesThemes(ids: readonly WordListId[], custom: readonly string[]): boolean {
+  const chosen = fitLists(ids, custom);
+  return chosen.some((id) => !isTheme(id)) && chosen.some(isTheme);
+}
+
+const pick = <T,>(items: readonly T[], random: () => number): T => items[Math.floor(random() * items.length)];
+
+/**
+ * 25 different words for a new board. With a base list and a theme list ticked, the board
+ * gets a number of theme words in the range: each comes from a theme list picked at random
+ * (so a short list isn't lost among long ones), and the rest from the base lists. Otherwise
+ * every word is drawn from all the ticked lists together.
+ */
+export function dealWords(
+  ids: readonly WordListId[],
+  custom: readonly string[],
+  range: ThemeRange = DEFAULT_THEME_RANGE,
+  random: () => number = Math.random,
+): string[] {
+  const chosen = fitLists(ids, custom);
+  const lists = allLists(custom).filter((l) => chosen.includes(l.id));
+  const dealt = new Set<string>();
+  const draw = (pool: readonly string[]) => {
+    const left = pool.filter((w) => !dealt.has(w));
+    if (left.length) dealt.add(pick(left, random));
+    return left.length > 0;
+  };
+
+  if (mixesThemes(chosen, custom)) {
+    const want = range.min + Math.floor(random() * (range.max - range.min + 1));
+    let themes = lists.filter((l) => isTheme(l.id));
+    while (dealt.size < want && themes.length) {
+      const list = pick(themes, random);
+      // A list that has run out drops out, and the others make up its share.
+      if (!draw(list.words)) themes = themes.filter((l) => l !== list);
+    }
+  }
+  const all = wordsFrom(chosen, custom);
+  const base = wordsFrom(chosen.filter((id) => !isTheme(id)), custom);
+  while (dealt.size < BOARD_SIZE && (draw(mixesThemes(chosen, custom) ? base : all) || draw(all)));
+  return [...dealt];
+}
+
+const THEME_KEY = "callsign:themewords:v1";
+
+/** The saved range: whole numbers from 0 to 25 with min no more than max, or the default. */
+export function parseThemeRange(json: string | null): ThemeRange {
+  try {
+    const saved = json === null ? null : (JSON.parse(json) as Partial<ThemeRange>);
+    const ok = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= BOARD_SIZE;
+    if (saved && ok(saved.min) && ok(saved.max) && saved.min <= saved.max) return { min: saved.min, max: saved.max };
+  } catch {
+    // broken: the default
+  }
+  return { ...DEFAULT_THEME_RANGE };
+}
+
+export function loadThemeRange(): ThemeRange {
+  try {
+    return parseThemeRange(localStorage.getItem(THEME_KEY));
+  } catch {
+    return { ...DEFAULT_THEME_RANGE }; // storage blocked
+  }
+}
+
+export function saveThemeRange(range: ThemeRange): void {
+  try {
+    localStorage.setItem(THEME_KEY, JSON.stringify(range));
+  } catch {
+    // Private mode or storage full: the choice just won't stick.
+  }
+}
+
 // ---------- Custom words ----------
 
 /** Longer words get too small on a card, which shrinks them to fit on one line. */
