@@ -846,6 +846,7 @@ body::after {
   color: var(--ink);
   background: none;
   border-width: 1px 0 0;
+  text-decoration: none;
   cursor: pointer;
 }
 

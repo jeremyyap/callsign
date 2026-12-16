@@ -17,8 +17,9 @@ type Props = {
 };
 
 /**
- * The ☰ button and the slip of paper it opens: settings you set once (sound, turn timers) and
- * the rules. It stays open while you flip switches; a click outside or Escape closes it.
+ * The ☰ button and the slip of paper it opens: settings you set once (sound, turn timers), the
+ * rules, and a link to the rest of jeremyy.dev. It stays open while you flip switches; a click
+ * outside or Escape closes it.
  */
 export default function OptionsMenu({
   soundOn,
@@ -133,6 +134,10 @@ export default function OptionsMenu({
           >
             How to play <span aria-hidden="true">→</span>
           </button>
+          {/* The way back to the rest of jeremyy.dev. */}
+          <a className="options__link" href="/">
+            More fun stuff <span aria-hidden="true">→</span>
+          </a>
         </div>
       )}
     </div>
